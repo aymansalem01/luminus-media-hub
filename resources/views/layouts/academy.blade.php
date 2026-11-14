@@ -1,14 +1,20 @@
 @php
     $locale = app()->getLocale();
     $isArabic = $locale === 'ar';
+    $section = match (true) {
+        request()->routeIs('academy.*') => __('Short Courses'),
+        request()->routeIs('lms.*') => __('School LMS'),
+        request()->routeIs('admin.*') => __('Administration'),
+        default => null,
+    };
 @endphp
 <!doctype html>
 <html lang="{{ $locale }}" dir="{{ $isArabic ? 'rtl' : 'ltr' }}">
 <head>
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
-    <meta name="description" content="@yield('description', __('Short courses in film, animation, games, audio, design and AI from the School of Creative Media.'))">
-    <title>@hasSection('title')@yield('title') · @endif{{ __('SCM Academy') }}</title>
+    <meta name="description" content="@yield('description', __('The school LMS and short courses in film, animation, games, audio, design and AI.'))">
+    <title>@hasSection('title')@yield('title') · @endif{{ __('Luminus Creative Media Hub') }}</title>
 
     <link rel="icon" href="/favicon.ico" sizes="any">
     <link rel="icon" href="/favicon.svg" type="image/svg+xml">
@@ -28,23 +34,22 @@
 
     <header class="sticky top-0 z-40 border-b border-white/10 bg-ink/95 text-paper backdrop-blur">
         <div class="mx-auto flex h-16 max-w-7xl items-center justify-between gap-6 px-4 sm:px-6 lg:px-8">
-            <a href="{{ route('home') }}" class="group flex items-center gap-3" aria-label="{{ __('SCM Academy home') }}">
+            <a href="{{ route('home') }}" class="group flex items-center gap-3" aria-label="{{ __('Hub home') }}">
                 <span class="flex items-center gap-1.5 font-display text-xl font-bold tracking-tight" dir="ltr">
-                    SCM<span class="size-2 rounded-full bg-signal group-hover:animate-tally" aria-hidden="true"></span>
+                    LUMINUS<span class="size-2 rounded-full bg-signal group-hover:animate-tally" aria-hidden="true"></span>
                 </span>
                 <span class="hidden border-s border-white/15 ps-3 text-xs leading-tight text-dust-light sm:block">
-                    {{ __('School of Creative Media') }}<br>
-                    <span class="text-paper/80">{{ __('Short Courses') }}</span>
+                    {{ __('Creative Media Hub') }}
+                    @if ($section)
+                        <br><span class="text-paper/80">{{ $section }}</span>
+                    @endif
                 </span>
             </a>
 
             <nav class="hidden items-center gap-1 text-sm md:flex" aria-label="{{ __('Main') }}">
-                <a href="{{ route('academy.catalog') }}" @class(['rounded-full px-4 py-2 transition hover:bg-white/10', 'bg-white/10' => request()->routeIs('academy.catalog', 'academy.course')])>{{ __('Courses') }}</a>
+                <a href="{{ route('lms.home') }}" @class(['rounded-full px-4 py-2 transition hover:bg-white/10', 'bg-white/10' => request()->routeIs('lms.*')])>{{ __('School LMS') }}</a>
+                <a href="{{ route('academy.home') }}" @class(['rounded-full px-4 py-2 transition hover:bg-white/10', 'bg-white/10' => request()->routeIs('academy.*')])>{{ __('Short Courses') }}</a>
                 @auth
-                    <a href="{{ route('academy.learn.dashboard') }}" @class(['rounded-full px-4 py-2 transition hover:bg-white/10', 'bg-white/10' => request()->routeIs('academy.learn.*')])>{{ __('My learning') }}</a>
-                    @can('viewAny', \App\Models\Course::class)
-                        <a href="{{ route('academy.manage.index') }}" @class(['rounded-full px-4 py-2 transition hover:bg-white/10', 'bg-white/10' => request()->routeIs('academy.manage.*')])>{{ __('Manage') }}</a>
-                    @endcan
                     @can('manage-users')
                         <a href="{{ route('admin.users.index') }}" @class(['rounded-full px-4 py-2 transition hover:bg-white/10', 'bg-white/10' => request()->routeIs('admin.*')])>{{ __('Accounts') }}</a>
                     @endcan
@@ -72,12 +77,9 @@
                         <svg class="size-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16"/></svg>
                     </summary>
                     <div class="absolute end-0 mt-2 w-56 rounded-2xl border border-white/10 bg-ink-800 p-2 text-sm shadow-2xl">
-                        <a href="{{ route('academy.catalog') }}" class="block rounded-xl px-4 py-3 hover:bg-white/10">{{ __('Courses') }}</a>
+                        <a href="{{ route('lms.home') }}" class="block rounded-xl px-4 py-3 hover:bg-white/10">{{ __('School LMS') }}</a>
+                        <a href="{{ route('academy.home') }}" class="block rounded-xl px-4 py-3 hover:bg-white/10">{{ __('Short Courses') }}</a>
                         @auth
-                            <a href="{{ route('academy.learn.dashboard') }}" class="block rounded-xl px-4 py-3 hover:bg-white/10">{{ __('My learning') }}</a>
-                            @can('viewAny', \App\Models\Course::class)
-                                <a href="{{ route('academy.manage.index') }}" class="block rounded-xl px-4 py-3 hover:bg-white/10">{{ __('Manage') }}</a>
-                            @endcan
                             @can('manage-users')
                                 <a href="{{ route('admin.users.index') }}" class="block rounded-xl px-4 py-3 hover:bg-white/10">{{ __('Accounts') }}</a>
                             @endcan
@@ -91,6 +93,21 @@
             </div>
         </div>
     </header>
+
+    @if (request()->routeIs('academy.*'))
+        {{-- Short Courses section menu --}}
+        <nav class="border-b border-paper-200 bg-paper-50 text-sm dark:border-ink-700 dark:bg-ink-900" aria-label="{{ __('Short Courses') }}">
+            <div class="mx-auto flex max-w-7xl gap-1 overflow-x-auto px-4 py-2 sm:px-6 lg:px-8">
+                <a href="{{ route('academy.catalog') }}" @class(['whitespace-nowrap rounded-full px-4 py-1.5 transition hover:bg-paper-200 dark:hover:bg-ink-700', 'bg-paper-200 dark:bg-ink-700' => request()->routeIs('academy.catalog', 'academy.course')])>{{ __('All courses') }}</a>
+                @auth
+                    <a href="{{ route('academy.learn.dashboard') }}" @class(['whitespace-nowrap rounded-full px-4 py-1.5 transition hover:bg-paper-200 dark:hover:bg-ink-700', 'bg-paper-200 dark:bg-ink-700' => request()->routeIs('academy.learn.*')])>{{ __('My learning') }}</a>
+                    @can('viewAny', \App\Models\Course::class)
+                        <a href="{{ route('academy.manage.index') }}" @class(['whitespace-nowrap rounded-full px-4 py-1.5 transition hover:bg-paper-200 dark:hover:bg-ink-700', 'bg-paper-200 dark:bg-ink-700' => request()->routeIs('academy.manage.*')])>{{ __('Manage') }}</a>
+                    @endcan
+                @endauth
+            </div>
+        </nav>
+    @endif
 
     @if (session('success') || session('error'))
         <div class="mx-auto max-w-7xl px-4 pt-4 sm:px-6 lg:px-8" role="status">
@@ -114,10 +131,10 @@
             <div class="mx-auto grid max-w-7xl gap-10 px-4 py-14 sm:px-6 md:grid-cols-[1.5fr_1fr_1fr] lg:px-8">
                 <div>
                     <div class="flex items-center gap-1.5 font-display text-2xl font-bold" dir="ltr">
-                        SCM<span class="size-2 rounded-full bg-signal" aria-hidden="true"></span>
+                        LUMINUS<span class="size-2 rounded-full bg-signal" aria-hidden="true"></span>
                     </div>
                     <p class="mt-3 max-w-sm text-sm leading-relaxed text-dust-light">
-                        {{ __('Short courses from the School of Creative Media — practical, studio-led training in the crafts of film, animation, games, audio, design and AI.') }}
+                        {{ __('The school LMS, short courses, and tools for film, animation, games, audio, design and AI.') }}
                     </p>
                 </div>
                 <div>
@@ -141,7 +158,7 @@
             </div>
             <div class="border-t border-white/10">
                 <div class="mx-auto flex max-w-7xl flex-wrap items-center justify-between gap-3 px-4 py-5 text-xs text-dust sm:px-6 lg:px-8">
-                    <span>© {{ now()->year }} {{ __('School of Creative Media') }}</span>
+                    <span>© {{ now()->year }} {{ __('Luminus Creative Media Hub') }}</span>
                     <span class="scm-label" dir="ltr">REC ● {{ now()->format('H:i') }}</span>
                 </div>
             </div>

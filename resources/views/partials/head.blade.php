@@ -2,7 +2,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1.0" />
 
 <title>
-    {{ filled($title ?? null) ? __($title).' · '.__('SCM Academy') : __('SCM Academy') }}
+    {{ filled($title ?? null) ? __($title).' · '.__('Luminus Creative Media Hub') : __('Luminus Creative Media Hub') }}
 </title>
 
 <link rel="icon" href="/favicon.ico" sizes="any">

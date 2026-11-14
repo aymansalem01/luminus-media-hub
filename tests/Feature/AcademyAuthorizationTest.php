@@ -287,13 +287,13 @@ describe('locale', function () {
     test('visitors can switch the interface language', function () {
         $this->get(route('locale.switch', 'ar'))->assertRedirect();
 
-        $this->get(route('home'))
+        $this->get(route('academy.home'))
             ->assertSee('dir="rtl"', false)
             ->assertSee('تعلّم الحرفة.');
 
         $this->get(route('locale.switch', 'en'))->assertRedirect();
 
-        $this->get(route('home'))
+        $this->get(route('academy.home'))
             ->assertSee('dir="ltr"', false)
             ->assertSee('Learn the craft.');
     });

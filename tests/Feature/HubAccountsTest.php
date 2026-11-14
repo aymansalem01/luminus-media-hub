@@ -181,3 +181,22 @@ describe('account administration', function () {
         $this->get('/register')->assertNotFound();
     });
 });
+
+describe('hub structure', function () {
+    it('shows the hub home with the two main sections', function () {
+        $this->get('/')->assertOk()
+            ->assertSee(route('lms.home'))
+            ->assertSee(route('academy.home'))
+            ->assertDontSee('SCM Academy');
+        $this->get('/short-courses')->assertOk();
+        $this->get('/short-courses/courses')->assertOk();
+        $this->get('/lms')->assertOk();
+    });
+
+    it('sends each account type to its own area after sign-in', function () {
+        $this->actingAs(User::factory()->schoolStudent()->create())->get('/dashboard')->assertRedirect(route('lms.home'));
+        $this->actingAs(User::factory()->instructor()->create())->get('/dashboard')->assertRedirect(route('lms.home'));
+        $this->actingAs(User::factory()->create())->get('/dashboard')->assertRedirect(route('academy.learn.dashboard'));
+        $this->actingAs(User::factory()->buyer()->create())->get('/dashboard')->assertRedirect(route('home'));
+    });
+});

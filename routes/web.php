@@ -1,10 +1,15 @@
 <?php
 
-use App\Http\Controllers\Academy\HomeController;
+use App\Enums\AccountType;
 use App\Http\Middleware\SetLocale;
+use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Route;
 
-Route::get('/', HomeController::class)->name('home');
+// The hub's front door: introduces the two main sections, School LMS and Short Courses.
+Route::view('/', 'hub.home')->name('home');
+
+// School LMS entry. The LMS itself is built in a later step.
+Route::view('/lms', 'hub.lms')->name('lms.home');
 
 Route::get('/locale/{locale}', function (string $locale) {
     abort_unless(in_array($locale, SetLocale::SUPPORTED, true), 404);
@@ -15,8 +20,14 @@ Route::get('/locale/{locale}', function (string $locale) {
 })->name('locale.switch');
 
 Route::middleware(['auth', 'verified'])->group(function () {
-    // The starter-kit dashboard is replaced by the learner dashboard.
-    Route::redirect('dashboard', 'my-learning')->name('dashboard');
+    // After sign-in, everyone lands in their own part of the hub.
+    Route::get('dashboard', function (Request $request) {
+        return redirect()->route(match ($request->user()->account_type) {
+            AccountType::SchoolStudent, AccountType::Staff => 'lms.home',
+            AccountType::ShortCourseStudent => 'academy.learn.dashboard',
+            AccountType::Buyer => 'home',
+        });
+    })->name('dashboard');
 });
 
 require __DIR__.'/settings.php';

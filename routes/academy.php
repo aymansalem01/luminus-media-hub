@@ -4,6 +4,7 @@ use App\Http\Controllers\Academy\CatalogController;
 use App\Http\Controllers\Academy\ContentController;
 use App\Http\Controllers\Academy\CourseController;
 use App\Http\Controllers\Academy\EnrollmentController;
+use App\Http\Controllers\Academy\HomeController;
 use App\Http\Controllers\Academy\LearningController;
 use Illuminate\Support\Facades\Route;
 
@@ -13,8 +14,9 @@ use Illuminate\Support\Facades\Route;
 |--------------------------------------------------------------------------
 */
 
-Route::get('/academy', [CatalogController::class, 'index'])->name('academy.catalog');
-Route::get('/academy/{course:slug}', [CatalogController::class, 'show'])->name('academy.course');
+Route::get('/short-courses', HomeController::class)->name('academy.home');
+Route::get('/short-courses/courses', [CatalogController::class, 'index'])->name('academy.catalog');
+Route::get('/short-courses/courses/{course:slug}', [CatalogController::class, 'show'])->name('academy.course');
 
 /*
 |--------------------------------------------------------------------------
@@ -23,9 +25,9 @@ Route::get('/academy/{course:slug}', [CatalogController::class, 'show'])->name('
 */
 
 Route::middleware(['auth', 'verified'])->group(function () {
-    Route::get('/my-learning', [LearningController::class, 'dashboard'])->name('academy.learn.dashboard');
+    Route::get('/short-courses/my-learning', [LearningController::class, 'dashboard'])->name('academy.learn.dashboard');
 
-    Route::prefix('learn/{course:slug}')->group(function () {
+    Route::prefix('short-courses/learn/{course:slug}')->group(function () {
         Route::get('/', [LearningController::class, 'course'])->name('academy.learn.course');
         Route::get('/lesson/{lesson}', [LearningController::class, 'lesson'])->name('academy.learn.lesson');
         Route::post('/lesson/{lesson}/complete', [LearningController::class, 'complete'])->name('academy.learn.complete');
@@ -40,7 +42,7 @@ Route::middleware(['auth', 'verified'])->group(function () {
 |--------------------------------------------------------------------------
 */
 
-Route::middleware(['auth', 'verified'])->prefix('manage-academy')->group(function () {
+Route::middleware(['auth', 'verified'])->prefix('short-courses/manage')->group(function () {
     Route::get('/', [CourseController::class, 'index'])->name('academy.manage.index');
 
     Route::get('/courses/new', [CourseController::class, 'create'])->name('academy.manage.create');
