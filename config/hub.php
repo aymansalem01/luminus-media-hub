@@ -1,0 +1,20 @@
+<?php
+
+return [
+
+    /*
+    | Login for native and web-build apps (the Film Simulation today).
+    | Same request/response and token format as the old OneAuth server, so the
+    | Unreal build only needs its ServerUrl pointed at the hub.
+    */
+    'app_token' => [
+        // Must equal the ServerUrl the app is configured with (it checks "iss").
+        'issuer' => rtrim((string) env('HUB_APP_TOKEN_ISSUER', env('APP_URL', 'http://localhost')), '/'),
+        'key_path' => storage_path('app/private/app-token-ed25519.json'),
+        'offline_grace_days' => 7,
+        'refresh_max_age_days' => 90,
+        // Browser origins allowed to call /api/app/* (the web build's host).
+        'web_origins' => array_filter(array_map('trim', explode(',', (string) env('HUB_APP_WEB_ORIGINS', 'http://127.0.0.1:8900,http://localhost:8900')))),
+    ],
+
+];

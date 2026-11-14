@@ -82,7 +82,7 @@
                                 <span class="mt-2 block font-medium" dir="ltr">{{ auth()->user()->email }}</span>
                             </p>
                         @else
-                            <a href="{{ route('register') }}" class="scm-btn-primary w-full !py-3">{{ __('Create an account to join') }}</a>
+                            @if (Route::has('register'))<a href="{{ route('register') }}" class="scm-btn-primary w-full !py-3">{{ __('Create an account to join') }}</a>@else<a href="{{ route('login') }}" class="scm-btn-primary w-full !py-3">{{ __('Sign in to join') }}</a>@endif
                             <p class="mt-3 text-center text-sm text-dust">
                                 {{ __('Already have one?') }}
                                 <a href="{{ route('login') }}" class="font-medium text-ink underline decoration-signal underline-offset-4">{{ __('Sign in') }}</a>

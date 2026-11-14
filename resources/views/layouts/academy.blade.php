@@ -45,6 +45,9 @@
                     @can('viewAny', \App\Models\Course::class)
                         <a href="{{ route('academy.manage.index') }}" @class(['rounded-full px-4 py-2 transition hover:bg-white/10', 'bg-white/10' => request()->routeIs('academy.manage.*')])>{{ __('Manage') }}</a>
                     @endcan
+                    @can('manage-users')
+                        <a href="{{ route('admin.users.index') }}" @class(['rounded-full px-4 py-2 transition hover:bg-white/10', 'bg-white/10' => request()->routeIs('admin.*')])>{{ __('Accounts') }}</a>
+                    @endcan
                 @endauth
             </nav>
 
@@ -75,10 +78,13 @@
                             @can('viewAny', \App\Models\Course::class)
                                 <a href="{{ route('academy.manage.index') }}" class="block rounded-xl px-4 py-3 hover:bg-white/10">{{ __('Manage') }}</a>
                             @endcan
+                            @can('manage-users')
+                                <a href="{{ route('admin.users.index') }}" class="block rounded-xl px-4 py-3 hover:bg-white/10">{{ __('Accounts') }}</a>
+                            @endcan
                             <a href="{{ route('profile.edit') }}" class="block rounded-xl px-4 py-3 hover:bg-white/10">{{ __('Account') }}</a>
                         @else
                             <a href="{{ route('login') }}" class="block rounded-xl px-4 py-3 hover:bg-white/10">{{ __('Sign in') }}</a>
-                            <a href="{{ route('register') }}" class="block rounded-xl px-4 py-3 hover:bg-white/10">{{ __('Create account') }}</a>
+                            @if (Route::has('register'))<a href="{{ route('register') }}" class="block rounded-xl px-4 py-3 hover:bg-white/10">{{ __('Create account') }}</a>@endif
                         @endauth
                     </div>
                 </details>
@@ -121,7 +127,7 @@
                         @auth
                             <li><a href="{{ route('academy.learn.dashboard') }}" class="text-paper/80 hover:text-paper">{{ __('My learning') }}</a></li>
                         @else
-                            <li><a href="{{ route('register') }}" class="text-paper/80 hover:text-paper">{{ __('Create account') }}</a></li>
+                            @if (Route::has('register'))<li><a href="{{ route('register') }}" class="text-paper/80 hover:text-paper">{{ __('Create account') }}</a></li>@endif
                         @endauth
                     </ul>
                 </div>

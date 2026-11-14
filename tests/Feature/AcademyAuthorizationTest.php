@@ -57,22 +57,7 @@ function coursePayload(array $overrides = []): array
     ];
 }
 
-describe('registration', function () {
-    test('new accounts register as students and cannot choose their role', function () {
-        $this->post(route('register.store'), [
-            'name' => 'New Person',
-            'email' => 'new@example.com',
-            'password' => 'password',
-            'password_confirmation' => 'password',
-            'role_id' => Role::idFor(Role::ADMIN),
-        ]);
-
-        $user = User::where('email', 'new@example.com')->firstOrFail();
-
-        expect($user->isStudent())->toBeTrue()
-            ->and($user->isAdmin())->toBeFalse();
-    });
-});
+// Open registration is off in the hub (admins create accounts); see HubAccountsTest.
 
 describe('management area', function () {
     test('guests are sent to login', function () {

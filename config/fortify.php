@@ -144,7 +144,8 @@ return [
     */
 
     'features' => [
-        Features::registration(),
+        // No open sign-up: admins create school and staff accounts. Self sign-up
+        // for short courses and tool buyers comes later, on its own pages.
         Features::resetPasswords(),
         Features::emailVerification(),
         Features::twoFactorAuthentication([

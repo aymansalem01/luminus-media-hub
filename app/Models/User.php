@@ -2,6 +2,8 @@
 
 namespace App\Models;
 
+use App\Enums\AccountType;
+use Carbon\CarbonInterface;
 use Database\Factories\UserFactory;
 use Illuminate\Contracts\Auth\MustVerifyEmail;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
@@ -13,6 +15,7 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Foundation\Auth\User as Authenticatable;
 use Illuminate\Notifications\Notifiable;
 use Illuminate\Support\Carbon;
+use Illuminate\Support\Collection;
 use Illuminate\Support\Str;
 use Laravel\Fortify\TwoFactorAuthenticatable;
 
@@ -21,6 +24,9 @@ use Laravel\Fortify\TwoFactorAuthenticatable;
  * @property string $name
  * @property string $email
  * @property int|null $role_id
+ * @property AccountType $account_type
+ * @property bool $is_active
+ * @property Carbon|null $deactivated_at
  * @property Carbon|null $email_verified_at
  * @property string $password
  * @property string|null $two_factor_secret
@@ -37,6 +43,12 @@ class User extends Authenticatable implements MustVerifyEmail
     /** @use HasFactory<UserFactory> */
     use HasFactory, Notifiable, TwoFactorAuthenticatable;
 
+    /** @var array<string, mixed> */
+    protected $attributes = [
+        'account_type' => 'short_course_student',
+        'is_active' => true,
+    ];
+
     /**
      * Get the attributes that should be cast.
      *
@@ -48,7 +60,77 @@ class User extends Authenticatable implements MustVerifyEmail
             'email_verified_at' => 'datetime',
             'password' => 'hashed',
             'role_id' => 'integer',
+            'account_type' => AccountType::class,
+            'is_active' => 'boolean',
+            'deactivated_at' => 'datetime',
         ];
+    }
+
+    /** @return HasMany<ToolGrant, $this> */
+    public function toolGrants(): HasMany
+    {
+        return $this->hasMany(ToolGrant::class);
+    }
+
+    /**
+     * The sharing group ('school', 'short_courses' or 'buyers').
+     */
+    public function group(): string
+    {
+        return $this->account_type->group();
+    }
+
+    public function isStaff(): bool
+    {
+        return $this->account_type === AccountType::Staff;
+    }
+
+    /**
+     * Whether the person may use a tool right now.
+     */
+    public function canUseTool(Tool|string $tool): bool
+    {
+        return $this->toolAccessEndsAt($tool) !== false;
+    }
+
+    /**
+     * When the person's access to a tool ends: null for open-ended access,
+     * a date for time-limited access, or false for no access at all.
+     */
+    public function toolAccessEndsAt(Tool|string $tool): CarbonInterface|false|null
+    {
+        $tool = is_string($tool) ? Tool::findByCode($tool) : $tool;
+
+        if (! $tool || ! $tool->is_active || ! $this->is_active) {
+            return false;
+        }
+
+        if ($this->account_type->getsAllTools()) {
+            return null;
+        }
+
+        $grants = $this->toolGrants()->current()->where('tool_id', $tool->id)->get();
+
+        if ($grants->isEmpty()) {
+            return false;
+        }
+
+        // An open-ended grant wins; otherwise the latest end date counts.
+        if ($grants->contains(fn (ToolGrant $grant) => $grant->ends_at === null)) {
+            return null;
+        }
+
+        return $grants->max('ends_at');
+    }
+
+    /**
+     * The active tools this person can use right now.
+     *
+     * @return Collection<int, Tool>
+     */
+    public function usableTools(): Collection
+    {
+        return Tool::query()->active()->get()->filter(fn (Tool $tool) => $this->canUseTool($tool))->values();
     }
 
     /**

@@ -2,6 +2,7 @@
 
 namespace Database\Factories;
 
+use App\Enums\AccountType;
 use App\Models\Role;
 use App\Models\User;
 use Illuminate\Database\Eloquent\Factories\Factory;
@@ -59,12 +60,32 @@ class UserFactory extends Factory
 
     public function admin(): static
     {
-        return $this->withRole(Role::ADMIN);
+        return $this->withRole(Role::ADMIN)->ofType(AccountType::Staff);
     }
 
     public function instructor(): static
     {
-        return $this->withRole(Role::INSTRUCTOR);
+        return $this->withRole(Role::INSTRUCTOR)->ofType(AccountType::Staff);
+    }
+
+    public function ofType(AccountType $type): static
+    {
+        return $this->state(fn (array $attributes) => ['account_type' => $type->value]);
+    }
+
+    public function schoolStudent(): static
+    {
+        return $this->withRole(Role::STUDENT)->ofType(AccountType::SchoolStudent);
+    }
+
+    public function buyer(): static
+    {
+        return $this->ofType(AccountType::Buyer);
+    }
+
+    public function inactive(): static
+    {
+        return $this->state(fn (array $attributes) => ['is_active' => false, 'deactivated_at' => now()]);
     }
 
     public function student(): static

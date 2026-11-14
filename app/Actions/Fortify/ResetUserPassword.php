@@ -24,6 +24,14 @@ class ResetUserPassword implements ResetsUserPasswords
 
         $user->forceFill([
             'password' => $input['password'],
-        ])->save();
+        ]);
+
+        // The link arrived by email, so the address is proven. This is how
+        // admin-created accounts confirm their email when setting a password.
+        if ($user->email_verified_at === null) {
+            $user->email_verified_at = now();
+        }
+
+        $user->save();
     }
 }

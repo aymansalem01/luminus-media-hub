@@ -29,7 +29,7 @@
                     @auth
                         <a href="{{ route('academy.learn.dashboard') }}" class="scm-btn-ghost !px-7 !py-3 text-base">{{ __('My learning') }}</a>
                     @else
-                        <a href="{{ route('register') }}" class="scm-btn-ghost !px-7 !py-3 text-base">{{ __('Create account') }}</a>
+                        @if (Route::has('register'))<a href="{{ route('register') }}" class="scm-btn-ghost !px-7 !py-3 text-base">{{ __('Create account') }}</a>@endif
                     @endauth
                 </div>
 
