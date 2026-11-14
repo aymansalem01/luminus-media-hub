@@ -22,9 +22,9 @@
         </div>
     </section>
 
-    {{-- The two main sections --}}
+    {{-- The three main sections --}}
     <section class="mx-auto -mt-10 max-w-7xl px-4 sm:px-6 lg:px-8" aria-label="{{ __('Sections') }}">
-        <div class="grid gap-6 md:grid-cols-2">
+        <div class="grid gap-6 md:grid-cols-3">
             <a href="{{ route('lms.home') }}" class="group relative overflow-hidden rounded-[28px] bg-paper-50 p-8 ring-1 ring-paper-200 transition hover:ring-signal dark:bg-ink-800 dark:ring-ink-700 sm:p-10">
                 <p class="scm-label text-signal">{{ __('For school students and staff') }}</p>
                 <h2 class="mt-3 font-display text-3xl font-bold">{{ __('School LMS') }}</h2>
@@ -46,17 +46,4 @@
             </a>
         </div>
 
-        {{-- Tools: a quieter level below the two sections --}}
-        <div class="mt-10 flex flex-wrap items-center justify-between gap-4 border-t border-paper-200 py-8 dark:border-ink-700">
-            <div>
-                <p class="scm-label text-dust">{{ __('Tools') }}</p>
-                <p class="mt-1 text-sm text-dust">{{ __('ATHEER and the Film Simulation — for our students, and available to buy.') }}</p>
-            </div>
-            @auth
-                <a href="{{ route('dashboard') }}" class="scm-btn-ghost">{{ __('My dashboard') }}</a>
-            @else
-                <a href="{{ route('login') }}" class="scm-btn-ghost">{{ __('Sign in') }}</a>
-            @endauth
-        </div>
-    </section>
 @endsection

@@ -2,6 +2,7 @@
 
 use App\Enums\AccountType;
 use App\Http\Middleware\SetLocale;
+use App\Models\Tool;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Route;
 
@@ -10,6 +11,9 @@ Route::view('/', 'hub.home')->name('home');
 
 // School LMS entry. The LMS itself is built in a later step.
 Route::view('/lms', 'hub.lms')->name('lms.home');
+
+// Tools: the third main section (ATHEER, the Film Simulation, future apps).
+Route::get('/tools', fn () => view('hub.tools', ['tools' => Tool::query()->active()->get()]))->name('tools.index');
 
 Route::get('/locale/{locale}', function (string $locale) {
     abort_unless(in_array($locale, SetLocale::SUPPORTED, true), 404);

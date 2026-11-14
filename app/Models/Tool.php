@@ -62,6 +62,18 @@ class Tool extends Model
         return app()->getLocale() === 'ar' ? $this->description_ar : $this->description_en;
     }
 
+    /**
+     * Where "Open" goes. The Simulation's web build is served separately
+     * (it needs its own headers), so its address comes from config.
+     */
+    public function launchUrl(): string
+    {
+        return match ($this->code) {
+            self::FILMSIM => (string) config('hub.tools.filmsim_url'),
+            default => url($this->url ?? '/tools'),
+        };
+    }
+
     /** @return HasMany<ToolGrant, $this> */
     public function grants(): HasMany
     {

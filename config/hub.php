@@ -2,6 +2,11 @@
 
 return [
 
+    'tools' => [
+        // The Film Simulation web build (FilmSimulation-Web, served by its serve.py locally).
+        'filmsim_url' => env('HUB_FILMSIM_URL', 'http://127.0.0.1:8900/?tier=desktop'),
+    ],
+
     /*
     | Login for native and web-build apps (the Film Simulation today).
     | Same request/response and token format as the old OneAuth server, so the

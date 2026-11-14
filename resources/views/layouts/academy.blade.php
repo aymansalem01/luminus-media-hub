@@ -4,6 +4,7 @@
     $section = match (true) {
         request()->routeIs('academy.*') => __('Short Courses'),
         request()->routeIs('lms.*') => __('School LMS'),
+        request()->routeIs('tools.*') => __('Tools'),
         request()->routeIs('admin.*') => __('Administration'),
         default => null,
     };
@@ -49,6 +50,7 @@
             <nav class="hidden items-center gap-1 text-sm md:flex" aria-label="{{ __('Main') }}">
                 <a href="{{ route('lms.home') }}" @class(['rounded-full px-4 py-2 transition hover:bg-white/10', 'bg-white/10' => request()->routeIs('lms.*')])>{{ __('School LMS') }}</a>
                 <a href="{{ route('academy.home') }}" @class(['rounded-full px-4 py-2 transition hover:bg-white/10', 'bg-white/10' => request()->routeIs('academy.*')])>{{ __('Short Courses') }}</a>
+                <a href="{{ route('tools.index') }}" @class(['rounded-full px-4 py-2 transition hover:bg-white/10', 'bg-white/10' => request()->routeIs('tools.*')])>{{ __('Tools') }}</a>
                 @auth
                     @can('manage-users')
                         <a href="{{ route('admin.users.index') }}" @class(['rounded-full px-4 py-2 transition hover:bg-white/10', 'bg-white/10' => request()->routeIs('admin.*')])>{{ __('Accounts') }}</a>
@@ -79,6 +81,7 @@
                     <div class="absolute end-0 mt-2 w-56 rounded-2xl border border-white/10 bg-ink-800 p-2 text-sm shadow-2xl">
                         <a href="{{ route('lms.home') }}" class="block rounded-xl px-4 py-3 hover:bg-white/10">{{ __('School LMS') }}</a>
                         <a href="{{ route('academy.home') }}" class="block rounded-xl px-4 py-3 hover:bg-white/10">{{ __('Short Courses') }}</a>
+                        <a href="{{ route('tools.index') }}" class="block rounded-xl px-4 py-3 hover:bg-white/10">{{ __('Tools') }}</a>
                         @auth
                             @can('manage-users')
                                 <a href="{{ route('admin.users.index') }}" class="block rounded-xl px-4 py-3 hover:bg-white/10">{{ __('Accounts') }}</a>
