@@ -1,0 +1,173 @@
+@import 'tailwindcss';
+@import '../../vendor/livewire/flux/dist/flux.css';
+
+@source '../views';
+@source '../../vendor/laravel/framework/src/Illuminate/Pagination/resources/views/*.blade.php';
+@source '../../vendor/livewire/flux-pro/stubs/**/*.blade.php';
+@source '../../vendor/livewire/flux/stubs/**/*.blade.php';
+
+@custom-variant dark (&:where(.dark, .dark *));
+
+@theme {
+    --font-sans: 'IBM Plex Sans Arabic', 'Readex Pro', ui-sans-serif, system-ui, sans-serif, 'Apple Color Emoji', 'Segoe UI Emoji', 'Segoe UI Symbol', 'Noto Color Emoji';
+
+    --color-zinc-50: #fafafa;
+    --color-zinc-100: #f5f5f5;
+    --color-zinc-200: #e5e5e5;
+    --color-zinc-300: #d4d4d4;
+    --color-zinc-400: #a3a3a3;
+    --color-zinc-500: #737373;
+    --color-zinc-600: #525252;
+    --color-zinc-700: #404040;
+    --color-zinc-800: #262626;
+    --color-zinc-900: #171717;
+    --color-zinc-950: #0a0a0a;
+
+    /* Flux accent = the SCM signal red. */
+    --color-accent: #ff4b2b;
+    --color-accent-content: #e53a1c;
+    --color-accent-foreground: var(--color-white);
+}
+
+@layer theme {
+    .dark {
+        --color-accent: #ff4b2b;
+        --color-accent-content: #ff6a4f;
+        --color-accent-foreground: var(--color-white);
+    }
+}
+
+@layer base {
+
+    *,
+    ::after,
+    ::before,
+    ::backdrop,
+    ::file-selector-button {
+        border-color: var(--color-gray-200, currentColor);
+    }
+}
+
+[data-flux-field]:not(ui-radio, ui-checkbox) {
+    @apply grid gap-2;
+}
+
+[data-flux-label] {
+    @apply  !mb-0 !leading-tight;
+}
+
+input:focus[data-flux-control],
+textarea:focus[data-flux-control],
+select:focus[data-flux-control] {
+    @apply outline-hidden ring-2 ring-accent ring-offset-2 ring-offset-accent-foreground;
+}
+
+/* \[:where(&)\]:size-4 {
+    @apply size-4;
+} */
+
+/*
+|--------------------------------------------------------------------------
+| SCM Academy — "The Frame"
+|--------------------------------------------------------------------------
+| Near-black canvas, warm paper reading surfaces, and one accent: the red
+| REC tally light. Use signal sparingly — focus, progress, live state.
+*/
+
+@theme {
+    --font-display: 'Readex Pro', 'IBM Plex Sans Arabic', ui-sans-serif, system-ui, sans-serif;
+    --font-body: 'IBM Plex Sans Arabic', 'Readex Pro', ui-sans-serif, system-ui, sans-serif;
+    --font-mono: 'IBM Plex Mono', ui-monospace, SFMono-Regular, Menlo, monospace;
+
+    --color-ink: #0c0c0e;
+    --color-ink-900: #121215;
+    --color-ink-800: #19191d;
+    --color-ink-700: #26262c;
+    --color-ink-600: #3a3a42;
+
+    --color-paper: #f5f2ec;
+    --color-paper-50: #fbfaf7;
+    --color-paper-200: #e9e4da;
+    --color-paper-300: #d9d2c4;
+
+    --color-dust: #8c8a85;
+    --color-dust-light: #b6b2aa;
+
+    --color-signal: #ff4b2b;
+    --color-signal-600: #e53a1c;
+    --color-signal-soft: #ffe7e1;
+
+    --animate-tally: tally 2.4s ease-in-out infinite;
+
+    @keyframes tally {
+        0%, 100% { opacity: 1; }
+        50% { opacity: 0.35; }
+    }
+}
+
+@utility scm-btn {
+    @apply inline-flex items-center justify-center gap-2 rounded-full px-5 py-2.5 text-sm font-medium transition
+        focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-signal;
+}
+
+@layer components {
+    /* Timecode-style metadata label. */
+    .scm-label {
+        @apply font-mono text-[11px] font-medium uppercase tracking-[0.18em];
+    }
+
+    /* Arabic script must stay joined: no tracking, no mono. */
+    .scm-label:lang(ar):not([dir='ltr']) {
+        @apply font-body text-xs font-medium normal-case tracking-normal;
+    }
+
+    /* Corner crop marks around a framed element. */
+    .scm-frame {
+        position: relative;
+    }
+
+    .scm-frame::before,
+    .scm-frame::after {
+        content: '';
+        position: absolute;
+        width: 18px;
+        height: 18px;
+        border-color: currentColor;
+        pointer-events: none;
+    }
+
+    .scm-frame::before {
+        inset-block-start: -1px;
+        inset-inline-start: -1px;
+        border-block-start-width: 2px;
+        border-inline-start-width: 2px;
+    }
+
+    .scm-frame::after {
+        inset-block-end: -1px;
+        inset-inline-end: -1px;
+        border-block-end-width: 2px;
+        border-inline-end-width: 2px;
+    }
+
+    .scm-btn-primary {
+        @apply scm-btn bg-signal text-white hover:bg-signal-600;
+    }
+
+    .scm-btn-light {
+        @apply scm-btn bg-paper text-ink hover:bg-white;
+    }
+
+    .scm-btn-ghost {
+        @apply scm-btn border border-current/25 hover:border-current/60;
+    }
+
+    /* Long-form lesson copy. */
+    .scm-prose {
+        @apply text-[17px] leading-[2] whitespace-pre-wrap [overflow-wrap:anywhere];
+    }
+
+    .scm-prose:where([dir='ltr']) {
+        @apply leading-[1.75];
+    }
+}
