@@ -6,21 +6,24 @@ use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 
 /**
- * A grading rubric: criteria down the side, levels across the top,
- * and points in each cell.
+ * A Brightspace-style points rubric: levels across the top (each with its
+ * points), criteria down the side, and a description in every cell.
+ * A cell keeps its own points so imported Brightspace rubrics with
+ * custom points per criterion survive unchanged.
  *
- * @property array<int, array{id: string, title: string}> $levels
- * @property array<int, array{id: string, title: string, cells: array<int, array{level_id: string, points: float, description: string|null}>}> $criteria
+ * @property array<int, array{id: string, title: string, points: float}> $levels
+ * @property array<int, array{id: string, title: string, description: string|null, cells: array<int, array{level_id: string, points: float, description: string|null}>}> $criteria
+ * @property array<int, array{name: string, range_start: float}>|null $overall_levels
  */
 class Rubric extends Model
 {
     protected $table = 'lms_rubrics';
 
-    protected $fillable = ['course_id', 'created_by', 'title', 'description', 'levels', 'criteria'];
+    protected $fillable = ['course_id', 'created_by', 'title', 'description', 'levels', 'criteria', 'overall_levels'];
 
     protected function casts(): array
     {
-        return ['levels' => 'array', 'criteria' => 'array'];
+        return ['levels' => 'array', 'criteria' => 'array', 'overall_levels' => 'array'];
     }
 
     /** @return BelongsTo<Course, $this> */
@@ -73,5 +76,27 @@ class Rubric extends Model
         }
 
         return $clean;
+    }
+
+    /**
+     * The named band a points total falls in (Brightspace "overall levels").
+     */
+    public function overallLevelFor(float $points): ?string
+    {
+        $match = collect($this->overall_levels ?? [])->sortBy('range_start')->last(fn ($level) => $points >= $level['range_start']);
+
+        return $match['name'] ?? null;
+    }
+
+    /** The same letter bands the grading panel shows. */
+    public static function letter(float $percent): string
+    {
+        return match (true) {
+            $percent >= 90 => 'A',
+            $percent >= 80 => 'B',
+            $percent >= 70 => 'C',
+            $percent >= 60 => 'D',
+            default => 'F',
+        };
     }
 }

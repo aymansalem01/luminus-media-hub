@@ -7,11 +7,13 @@ use App\Models\Lms\Course;
 use App\Models\Lms\GradeEntry;
 use App\Models\Lms\GradeItem;
 use App\Models\Lms\Rubric;
+use App\Support\BrightspaceRubric;
 use App\Support\Gradebook;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Gate;
+use Illuminate\Support\Str;
 use Illuminate\View\View;
 
 /**
@@ -20,9 +22,10 @@ use Illuminate\View\View;
  */
 class GradeController extends Controller
 {
-    private const LEVELS = 4;
+    /** Most level columns and criterion rows a rubric may have. */
+    private const LEVELS = 12;
 
-    private const CRITERIA = 6;
+    private const CRITERIA = 40;
 
     // ── Rubrics ──────────────────────────────────────────────────────────
 
@@ -37,7 +40,7 @@ class GradeController extends Controller
     {
         Gate::authorize('teach', $course);
 
-        return view('lms.rubrics.form', ['course' => $course, 'rubric' => null, 'levelCount' => self::LEVELS, 'criteriaCount' => self::CRITERIA]);
+        return view('lms.rubrics.form', ['course' => $course, 'rubric' => null, 'maxLevels' => self::LEVELS, 'maxCriteria' => self::CRITERIA]);
     }
 
     public function storeRubric(Request $request, Course $course): RedirectResponse
@@ -49,12 +52,29 @@ class GradeController extends Controller
         return redirect()->route('lms.rubrics', $course)->with('success', __('Rubric saved.'));
     }
 
+    /** A rubric exported from Brightspace as XML. */
+    public function importRubric(Request $request, Course $course): RedirectResponse
+    {
+        Gate::authorize('teach', $course);
+
+        $request->validate(['file' => ['required', 'file', 'max:1024', 'mimes:xml,txt']]);
+
+        $parsed = BrightspaceRubric::parse((string) file_get_contents($request->file('file')->getRealPath()));
+        if (! $parsed) {
+            return back()->withErrors(['file' => __('This file could not be read as a Brightspace rubric export.')]);
+        }
+
+        $course->rubrics()->create($parsed + ['created_by' => $request->user()->id]);
+
+        return back()->with('success', __('Rubric ":title" was imported.', ['title' => $parsed['title']]));
+    }
+
     public function editRubric(Course $course, Rubric $rubric): View
     {
         Gate::authorize('teach', $course);
         abort_unless($rubric->course_id === $course->id, 404);
 
-        return view('lms.rubrics.form', ['course' => $course, 'rubric' => $rubric, 'levelCount' => self::LEVELS, 'criteriaCount' => self::CRITERIA]);
+        return view('lms.rubrics.form', ['course' => $course, 'rubric' => $rubric, 'maxLevels' => self::LEVELS, 'maxCriteria' => self::CRITERIA]);
     }
 
     public function updateRubric(Request $request, Course $course, Rubric $rubric): RedirectResponse
@@ -218,9 +238,9 @@ class GradeController extends Controller
     // ── helpers ──────────────────────────────────────────────────────────
 
     /**
-     * Build the stored rubric from the grid form. Empty level columns and
-     * empty criterion rows are dropped. Ids are positional, so editing a
-     * rubric keeps earlier grading selections attached to the same cells.
+     * Build the stored rubric from the builder form. Levels and criteria
+     * arrive keyed by a form key; existing ones carry their id so earlier
+     * grading selections stay attached to the same cells.
      *
      * @return array<string, mixed>
      */
@@ -229,45 +249,54 @@ class GradeController extends Controller
         $data = $request->validate([
             'title' => ['required', 'string', 'max:255'],
             'description' => ['nullable', 'string', 'max:2000'],
-            'levels' => ['required', 'array', 'max:'.self::LEVELS],
-            'levels.*' => ['nullable', 'string', 'max:60'],
-            'criteria' => ['required', 'array', 'max:'.self::CRITERIA],
-            'criteria.*.title' => ['nullable', 'string', 'max:255'],
+            'levels' => ['required', 'array', 'min:1', 'max:'.self::LEVELS],
+            'levels.*.id' => ['nullable', 'string', 'max:40'],
+            'levels.*.title' => ['required', 'string', 'max:60'],
+            'levels.*.points' => ['required', 'numeric', 'min:0', 'max:1000'],
+            'criteria' => ['required', 'array', 'min:1', 'max:'.self::CRITERIA],
+            'criteria.*.id' => ['nullable', 'string', 'max:40'],
+            'criteria.*.title' => ['required', 'string', 'max:255'],
+            'criteria.*.description' => ['nullable', 'string', 'max:1000'],
+            'criteria.*.cells' => ['array'],
+            'criteria.*.cells.*' => ['nullable', 'string', 'max:1000'],
             'criteria.*.points' => ['array'],
             'criteria.*.points.*' => ['nullable', 'numeric', 'min:0', 'max:1000'],
-            'criteria.*.desc' => ['array'],
-            'criteria.*.desc.*' => ['nullable', 'string', 'max:500'],
         ]);
 
+        $used = [];
+        $id = function (?string $given, string $prefix) use (&$used): string {
+            $id = is_string($given) && preg_match('/^[A-Za-z0-9_-]{1,40}$/', $given) && ! in_array($given, $used, true)
+                ? $given
+                : $prefix.Str::lower(Str::random(8));
+            $used[] = $id;
+
+            return $id;
+        };
+
         $levels = [];
-        foreach ($data['levels'] as $index => $title) {
-            if (filled($title)) {
-                $levels[] = ['id' => 'l'.((int) $index + 1), 'title' => $title, 'index' => (int) $index];
-            }
+        foreach ($data['levels'] as $key => $level) {
+            $levels[$key] = ['id' => $id($level['id'] ?? null, 'l'), 'title' => $level['title'], 'points' => (float) $level['points']];
         }
 
         $criteria = [];
-        foreach ($data['criteria'] as $index => $row) {
-            if (blank($row['title'] ?? null)) {
-                continue;
-            }
-            $criteria[] = [
-                'id' => 'c'.((int) $index + 1),
-                'title' => $row['title'],
-                'cells' => array_map(fn ($level) => [
+        foreach ($data['criteria'] as $row) {
+            $cells = [];
+            foreach ($levels as $key => $level) {
+                $custom = $row['points'][$key] ?? null;
+                $cells[] = [
                     'level_id' => $level['id'],
-                    'points' => (float) ($row['points'][$level['index']] ?? 0),
-                    'description' => $row['desc'][$level['index']] ?? null,
-                ], $levels),
-            ];
+                    // A cell follows its level's points unless it was given its own.
+                    'points' => $custom !== null && $custom !== '' ? (float) $custom : $level['points'],
+                    'description' => $row['cells'][$key] ?? null,
+                ];
+            }
+            $criteria[] = ['id' => $id($row['id'] ?? null, 'c'), 'title' => $row['title'], 'description' => $row['description'] ?? null, 'cells' => $cells];
         }
-
-        abort_if($levels === [] || $criteria === [], 422, __('A rubric needs at least one level and one criterion.'));
 
         return [
             'title' => $data['title'],
             'description' => $data['description'] ?? null,
-            'levels' => array_map(fn ($level) => ['id' => $level['id'], 'title' => $level['title']], $levels),
+            'levels' => array_values($levels),
             'criteria' => $criteria,
         ];
     }

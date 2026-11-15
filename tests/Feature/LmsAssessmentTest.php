@@ -208,26 +208,97 @@ describe('gradebook', function () {
 });
 
 describe('rubrics and programs', function () {
-    it('builds a rubric from the grid, dropping empty rows and columns', function () {
+    it('builds a Brightspace-style rubric: levels carry points, cells may have their own', function () {
         $this->actingAs($this->instructor)->post(route('lms.rubrics.store', $this->course), [
-            'title' => 'R', 'levels' => ['Excellent', '', 'Fair', ''],
+            'title' => 'R',
+            'levels' => [
+                'k0' => ['id' => '', 'title' => 'Excellent', 'points' => 100],
+                'kn1' => ['id' => '', 'title' => 'Fair', 'points' => 50],
+            ],
             'criteria' => [
-                ['title' => 'Story', 'points' => [10, 7, 4, 0], 'desc' => ['Great', '', 'Weak', '']],
-                ['title' => '', 'points' => [5, 5, 5, 5]],
-                ['title' => 'Sound', 'points' => [8, 0, 3, 0]],
+                'r0' => ['id' => '', 'title' => 'Story', 'description' => 'Clear arc', 'cells' => ['k0' => 'Great', 'kn1' => 'Weak'], 'points' => ['k0' => '', 'kn1' => '']],
+                'rn2' => ['id' => '', 'title' => 'Sound', 'cells' => ['k0' => 'Clean'], 'points' => ['k0' => '40', 'kn1' => '10']],
             ],
         ])->assertSessionHasNoErrors();
 
         $rubric = Rubric::firstOrFail();
-        expect(collect($rubric->levels)->pluck('id')->all())->toBe(['l1', 'l3'])
-            ->and(collect($rubric->criteria)->pluck('id')->all())->toBe(['c1', 'c3'])
-            ->and($rubric->maxPoints())->toBe(18.0)
-            ->and($rubric->pointsFor(['c1' => 'l3', 'c3' => 'l1']))->toBe(12.0);
+        [$excellent, $fair] = collect($rubric->levels)->pluck('id')->all();
+        [$story, $sound] = collect($rubric->criteria)->pluck('id')->all();
 
+        expect($rubric->levels[0])->toMatchArray(['title' => 'Excellent', 'points' => 100.0])
+            ->and($rubric->criteria[0]['description'])->toBe('Clear arc')
+            ->and($rubric->criteria[0]['cells'][1])->toMatchArray(['level_id' => $fair, 'points' => 50.0, 'description' => 'Weak'])
+            ->and($rubric->criteria[1]['cells'][0]['points'])->toEqual(40)
+            ->and($rubric->maxPoints())->toBe(140.0)
+            ->and($rubric->pointsFor([$story => $fair, $sound => $excellent]))->toBe(90.0);
+
+        // Editing keeps the ids, so grades given earlier still point at the same cells.
+        $this->put(route('lms.rubrics.update', [$this->course, $rubric]), [
+            'title' => 'R2',
+            'levels' => ['a' => ['id' => $excellent, 'title' => 'Top', 'points' => 10], 'b' => ['id' => $fair, 'title' => 'Mid', 'points' => 5], 'c' => ['id' => '', 'title' => 'Low', 'points' => 1]],
+            'criteria' => ['x' => ['id' => $story, 'title' => 'Story', 'cells' => [], 'points' => []]],
+        ])->assertSessionHasNoErrors();
+
+        $rubric->refresh();
+        expect(collect($rubric->levels)->pluck('id')->take(2)->all())->toBe([$excellent, $fair])
+            ->and($rubric->criteria[0]['id'])->toBe($story)
+            ->and($rubric->criteria)->toHaveCount(1)->and($rubric->levels)->toHaveCount(3);
+
+        $this->post(route('lms.rubrics.store', $this->course), ['title' => 'Empty', 'levels' => [], 'criteria' => []])->assertSessionHasErrors(['levels', 'criteria']);
         $this->get(route('lms.rubrics', $this->course))->assertOk()->assertSee('Story');
         $this->get(route('lms.rubrics.edit', [$this->course, $rubric]))->assertOk();
     });
 
+    it('imports a rubric exported from Brightspace, and refuses unsafe or unrelated files', function () {
+        $xml = <<<'XML'
+<?xml version="1.0" encoding="utf-8"?>
+<rubrics><rubric name="Short Film &amp; Edit" scoring_method="2">
+  <criteria_groups><criteria_group name="Criteria">
+    <level_set><levels>
+      <level level_id="901" name="Level 2" sort_order="1" />
+      <level level_id="900" name="Level 1" sort_order="0" />
+    </levels></level_set>
+    <criteria>
+      <criterion name="Camera" sort_order="1">
+        <cell level_id="900" cell_value="10"><description><text>&lt;p&gt;Steady &amp;amp; well framed&lt;/p&gt;</text></description></cell>
+        <cell level_id="901" cell_value="4"><description><text>Shaky</text></description></cell>
+      </criterion>
+      <criterion name="Story" sort_order="0">
+        <cell level_id="900" cell_value="20"><description><text>Clear</text></description></cell>
+        <cell level_id="901" cell_value="8"><description><text>Unclear</text></description></cell>
+      </criterion>
+    </criteria>
+  </criteria_group></criteria_groups>
+  <overall_levels>
+    <overall_level name="Pass" range_start_value="15" sort_order="1" />
+    <overall_level name="Distinction" range_start_value="25" sort_order="0" />
+  </overall_levels>
+</rubric></rubrics>
+XML;
+        $upload = fn (string $content) => UploadedFile::fake()->createWithContent('rubric.xml', $content);
+
+        $this->actingAs($this->instructor);
+        $this->post(route('lms.rubrics.import', $this->course), ['file' => $upload($xml)])->assertSessionHasNoErrors();
+
+        $rubric = Rubric::where('title', 'Short Film & Edit')->firstOrFail();
+        expect(collect($rubric->levels)->pluck('title')->all())->toBe(['Level 1', 'Level 2'])
+            ->and($rubric->levels[0]['points'])->toEqual(20)
+            ->and(collect($rubric->criteria)->pluck('title')->all())->toBe(['Story', 'Camera'])
+            ->and($rubric->criteria[1]['cells'][0])->toMatchArray(['points' => 10.0, 'description' => 'Steady & well framed'])
+            ->and($rubric->maxPoints())->toBe(30.0)
+            ->and($rubric->overallLevelFor(26))->toBe('Distinction')
+            ->and($rubric->overallLevelFor(16))->toBe('Pass')
+            ->and($rubric->overallLevelFor(3))->toBeNull();
+
+        $this->get(route('lms.rubrics', $this->course))->assertOk()->assertSee('Distinction');
+
+        $attack = '<?xml version="1.0"?><!DOCTYPE r [<!ENTITY x SYSTEM "file:///c:/windows/win.ini">]><rubrics><rubric name="&x;"><level level_id="1" name="A"/><criterion name="C"><cell level_id="1" cell_value="1"/></criterion></rubric></rubrics>';
+        $this->post(route('lms.rubrics.import', $this->course), ['file' => $upload($attack)])->assertSessionHasErrors('file');
+        $this->post(route('lms.rubrics.import', $this->course), ['file' => $upload('<html><body>no</body></html>')])->assertSessionHasErrors('file');
+        expect(Rubric::count())->toBe(1);
+
+        $this->actingAs($this->student)->post(route('lms.rubrics.import', $this->course), ['file' => $upload($xml)])->assertForbidden();
+    });
     it('lets only admins manage programs', function () {
         $this->actingAs($this->instructor)->get(route('lms.admin.programs'))->assertForbidden();
 

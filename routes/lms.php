@@ -80,6 +80,7 @@ Route::middleware(['auth', 'verified'])->prefix('lms')->name('lms.')->group(func
         Route::get('/rubrics', [GradeController::class, 'rubrics'])->name('rubrics');
         Route::get('/rubrics/new', [GradeController::class, 'createRubric'])->name('rubrics.create');
         Route::post('/rubrics', [GradeController::class, 'storeRubric'])->name('rubrics.store');
+        Route::post('/rubrics/import', [GradeController::class, 'importRubric'])->name('rubrics.import');
         Route::get('/rubrics/{rubric}/edit', [GradeController::class, 'editRubric'])->name('rubrics.edit');
         Route::put('/rubrics/{rubric}', [GradeController::class, 'updateRubric'])->name('rubrics.update');
         Route::delete('/rubrics/{rubric}', [GradeController::class, 'destroyRubric'])->name('rubrics.destroy');
