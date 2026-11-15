@@ -93,6 +93,9 @@ Route::middleware(['auth', 'verified'])->prefix('lms')->name('lms.')->group(func
         Route::get('/grades', [GradeController::class, 'myGrades'])->name('grades');
 
         // Instructors and admins only (policy "teach")
+        Route::get('/content/export', [ContentController::class, 'export'])->name('content.export');
+        Route::post('/content/import', [ContentController::class, 'import'])->name('content.import');
+        Route::post('/content/copy', [ContentController::class, 'copy'])->name('content.copy');
         Route::post('/lessons', [ContentController::class, 'storeLesson'])->name('lessons.store');
         Route::put('/lessons/{lesson}', [ContentController::class, 'updateLesson'])->name('lessons.update');
         Route::post('/lessons/{lesson}/move', [ContentController::class, 'moveLesson'])->name('lessons.move');

@@ -36,6 +36,11 @@
                             <svg class="size-4 shrink-0 text-signal" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linejoin="round" aria-hidden="true"><path d="{{ $icons['folder'] }}"/></svg>
                             <a href="{{ route('lms.lesson', [$course, $lesson]) }}" class="min-w-0 flex-1 truncate hover:text-signal" dir="auto">{{ $lesson->translated('title') }}</a>
                             <span class="scm-label text-dust" dir="ltr">{{ $lesson->topics->count() }}</span>
+                            @if ($canTeach)
+                                <a href="{{ route('lms.lesson', [$course, $lesson]) }}" class="text-dust hover:text-signal" title="{{ __('Edit lesson') }}" aria-label="{{ __('Edit lesson') }}">
+                                    <svg class="size-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linejoin="round" aria-hidden="true"><path d="M4 20l4-1L19 8l-3-3L5 16zM14 7l3 3"/></svg>
+                                </a>
+                            @endif
                         </summary>
                         <ul class="ms-5 space-y-0.5 border-s border-paper-200 ps-2 dark:border-ink-700">
                             @forelse ($lesson->topics as $topic)

@@ -37,6 +37,15 @@
         </div>
 
         @if ($canTeach)
+            {{-- Edit this lesson --}}
+            <form method="POST" action="{{ route('lms.lessons.update', [$course, $lesson]) }}" class="mt-5 flex flex-wrap items-end gap-3 rounded-2xl bg-paper-50 p-4 ring-1 ring-paper-200 dark:bg-ink-800 dark:ring-ink-700">
+                @csrf @method('PUT')
+                <x-academy.field name="title" :label="__('Edit lesson name')" :value="$lesson->translated('title')" dir="auto" required maxlength="255" class="min-w-64 flex-1" />
+                <button type="submit" class="scm-btn-primary">{{ __('Save') }}</button>
+            </form>
+        @endif
+
+        @if ($canTeach)
             {{-- Add something to this folder --}}
             <div class="mt-5 grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
                 @foreach ($add as [$kind, $label, $hint, $icon])
@@ -72,15 +81,5 @@
             @endforelse
         </ul>
 
-        @if ($canTeach)
-            <details class="mt-6 rounded-2xl bg-paper-50 ring-1 ring-paper-200 dark:bg-ink-800 dark:ring-ink-700">
-                <summary class="cursor-pointer list-none px-5 py-3 text-sm text-dust">{{ __('Rename lesson') }}</summary>
-                <form method="POST" action="{{ route('lms.lessons.update', [$course, $lesson]) }}" class="grid gap-4 border-t border-paper-200 p-5 dark:border-ink-700 sm:grid-cols-[1fr_auto] sm:items-end">
-                    @csrf @method('PUT')
-                    <x-academy.field name="title" :label="__('Lesson name')" :value="$lesson->translated('title')" dir="auto" required maxlength="255" />
-                    <button type="submit" class="scm-btn-primary">{{ __('Save') }}</button>
-                </form>
-            </details>
-        @endif
     </x-lms.content-shell>
 @endsection

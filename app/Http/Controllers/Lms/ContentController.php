@@ -6,12 +6,15 @@ use App\Http\Controllers\Controller;
 use App\Models\Lms\Course;
 use App\Models\Lms\Lesson;
 use App\Models\Lms\Topic;
+use App\Support\CoursePackage;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Gate;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
+use Illuminate\Validation\Rule;
 use Illuminate\View\View;
+use RuntimeException;
 use Symfony\Component\HttpFoundation\Response;
 
 /**
@@ -25,11 +28,18 @@ class ContentController extends Controller
     /** A drawing arrives as a PNG data URL; this caps its size (about 6 MB). */
     private const MAX_DRAWING_CHARS = 8_000_000;
 
-    public function index(Course $course): View
+    public function index(Request $request, Course $course): View
     {
         Gate::authorize('view', $course);
+        $shared = $this->shared($course);
 
-        return view('lms.content.index', $this->shared($course));
+        return view('lms.content.index', $shared + [
+            // Other courses whose content this person may copy in.
+            'copySources' => $shared['canTeach']
+                ? Course::query()->visibleTo($request->user())->whereKeyNot($course->id)->has('lessons')->orderBy('code')->get()
+                    ->filter(fn (Course $other) => Gate::allows('teach', $other))->values()
+                : collect(),
+        ]);
     }
 
     public function lesson(Course $course, Lesson $lesson): View
@@ -72,6 +82,50 @@ class ContentController extends Controller
         }
 
         return response()->download($path, $topic->file_name ?? 'file');
+    }
+
+    // ── Package: export, import, copy (Brightspace-style) ────────────────
+
+    /** Download every lesson, with its pages and files, as one zip. */
+    public function export(Course $course, CoursePackage $package): Response
+    {
+        Gate::authorize('teach', $course);
+
+        return response()->download($package->export($course), Str::slug($course->code.'-'.$course->title_en).'-content.zip', ['Content-Type' => 'application/zip'])
+            ->deleteFileAfterSend(true);
+    }
+
+    /** Add the lessons of a zip package (ours or a Brightspace export) to this course. */
+    public function import(Request $request, Course $course, CoursePackage $package): RedirectResponse
+    {
+        Gate::authorize('teach', $course);
+
+        $request->validate(['package' => ['required', 'file', 'max:1048576', 'mimes:zip']]);
+
+        try {
+            $report = $package->import($course, $request->file('package')->getRealPath());
+        } catch (RuntimeException $error) {
+            return back()->withErrors(['package' => $error->getMessage()]);
+        }
+
+        return back()->with('success', __('Imported :lessons lessons and :topics items.', ['lessons' => $report['lessons'], 'topics' => $report['topics']]))
+            ->with('skipped', array_slice($report['skipped'], 0, 30));
+    }
+
+    /** Copy every lesson from another course the person teaches. */
+    public function copy(Request $request, Course $course, CoursePackage $package): RedirectResponse
+    {
+        Gate::authorize('teach', $course);
+
+        $data = $request->validate(['from' => ['required', 'integer', Rule::exists('lms_courses', 'id')]]);
+        $from = Course::findOrFail($data['from']);
+        // Only content the person is allowed to manage can be copied.
+        Gate::authorize('teach', $from);
+        abort_if($from->is($course), 422);
+
+        $report = $package->copy($from, $course);
+
+        return back()->with('success', __('Copied :lessons lessons and :topics items.', ['lessons' => $report['lessons'], 'topics' => $report['topics']]));
     }
 
     // ── Lessons (folders) ────────────────────────────────────────────────
