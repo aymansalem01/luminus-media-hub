@@ -48,16 +48,16 @@ class LmsDemoSeeder extends Seeder
         $course->students()->syncWithoutDetaching([$student->id]);
 
         if ($course->lessons()->doesntExist()) {
-            $week1 = $course->lessons()->create(['title_en' => 'Week 1 · The shot', 'title_ar' => 'الأسبوع الأول · اللقطة', 'position' => 1]);
-            $week1->topics()->create(['title_en' => 'Shot sizes', 'title_ar' => 'أحجام اللقطات', 'position' => 1,
+            $shot = $course->lessons()->create(['title_en' => 'The Shot', 'title_ar' => 'اللقطة', 'position' => 1]);
+            $shot->topics()->create(['title_en' => 'Shot sizes', 'title_ar' => 'أحجام اللقطات', 'position' => 1,
                 'body_en' => "Wide, medium and close-up.\nEach size tells the audience where to look.",
                 'body_ar' => "اللقطة العامة والمتوسطة والقريبة.\nكل حجم يخبر المشاهد أين ينظر."]);
-            $week1->topics()->create(['title_en' => 'Framing and composition', 'title_ar' => 'التأطير والتكوين', 'position' => 2,
+            $shot->topics()->create(['title_en' => 'Framing and composition', 'title_ar' => 'التأطير والتكوين', 'position' => 2,
                 'body_en' => 'The rule of thirds, headroom and lead room.', 'body_ar' => 'قاعدة الأثلاث ومساحة الرأس ومساحة النظر.']);
-            $course->lessons()->create(['title_en' => 'Week 2 · Light', 'title_ar' => 'الأسبوع الثاني · الإضاءة', 'position' => 2]);
+            $course->lessons()->create(['title_en' => 'Lighting', 'title_ar' => 'الإضاءة', 'position' => 2]);
 
             $course->liveSessions()->create([
-                'title' => 'مراجعة الأسبوع الأول', 'starts_at' => now()->addDays(2)->setTime(10, 0),
+                'title' => 'مراجعة درس اللقطة', 'starts_at' => now()->addDays(2)->setTime(10, 0),
                 'duration_minutes' => 60, 'meeting_url' => 'https://meet.google.com/demo-link', 'created_by' => $instructor->id,
             ]);
         }

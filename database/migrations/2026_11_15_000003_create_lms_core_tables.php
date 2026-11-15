@@ -47,7 +47,7 @@ return new class extends Migration
             $table->unique(['course_id', 'user_id']);
         });
 
-        // A lesson is a unit or week; it holds topics.
+        // A lesson is a named folder; it holds topics.
         Schema::create('lms_lessons', function (Blueprint $table) {
             $table->id();
             $table->foreignId('course_id')->constrained('lms_courses')->cascadeOnDelete();

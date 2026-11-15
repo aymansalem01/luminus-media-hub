@@ -14,7 +14,7 @@
         @if ($tab === 'overview')
             <div class="grid gap-10 lg:grid-cols-[minmax(0,1fr)_320px]">
                 <section>
-                    <h2 class="font-display text-lg font-semibold">{{ __('Content') }}</h2>
+                    <h2 class="flex items-center justify-between font-display text-lg font-semibold">{{ __('Content') }} <a href="{{ route('lms.course.content', $course) }}" class="text-sm font-normal text-signal">{{ __('Open content') }}</a></h2>
                     @forelse ($course->lessons as $lesson)
                         <div class="mt-5 overflow-hidden rounded-2xl bg-paper-50 ring-1 ring-paper-200 dark:bg-ink-800 dark:ring-ink-700">
                             <h3 class="px-6 py-4 font-display text-lg font-semibold" dir="{{ $lesson->translatedDirection('title') }}">{{ $lesson->translated('title') }}</h3>
@@ -107,45 +107,6 @@
                         </x-academy.panel>
                     </aside>
                 @endif
-            </div>
-        @endif
-
-        {{-- ── Content management (instructors and admins) ── --}}
-        @if ($tab === 'content')
-            <div class="max-w-4xl space-y-5">
-                @foreach ($course->lessons as $lesson)
-                    <div class="overflow-hidden rounded-2xl bg-paper-50 ring-1 ring-paper-200 dark:bg-ink-800 dark:ring-ink-700">
-                        <div class="flex flex-wrap items-center justify-between gap-3 px-6 py-4">
-                            <h3 class="font-display text-lg font-semibold" dir="{{ $lesson->translatedDirection('title') }}">{{ $lesson->translated('title') }}</h3>
-                            <div class="flex items-center gap-2">
-                                <a href="{{ route('lms.topics.create', [$course, $lesson]) }}" class="scm-btn-ghost !px-4 !py-1.5 text-xs">{{ __('Add topic') }}</a>
-                                <form method="POST" action="{{ route('lms.lessons.destroy', [$course, $lesson]) }}" onsubmit="return confirm(@js(__('Delete this lesson and all its topics?')))">
-                                    @csrf @method('DELETE')
-                                    <button type="submit" class="scm-btn-ghost !px-4 !py-1.5 text-xs hover:!border-signal hover:text-signal-600">{{ __('Delete') }}</button>
-                                </form>
-                            </div>
-                        </div>
-                        <ul class="divide-y divide-paper-200 border-t border-paper-200 dark:divide-ink-700 dark:border-ink-700">
-                            @forelse ($lesson->topics as $topic)
-                                <li class="flex items-center justify-between gap-4 px-6 py-3">
-                                    <a href="{{ route('lms.topic', [$course, $topic]) }}" class="hover:text-signal" dir="{{ $topic->translatedDirection('title') }}">{{ $topic->translated('title') }}</a>
-                                    <a href="{{ route('lms.topics.edit', [$course, $topic]) }}" class="text-sm text-dust underline decoration-signal underline-offset-4">{{ __('Edit') }}</a>
-                                </li>
-                            @empty
-                                <li class="px-6 py-3 text-sm text-dust">{{ __('No topics yet.') }}</li>
-                            @endforelse
-                        </ul>
-                    </div>
-                @endforeach
-
-                <x-academy.panel :title="__('Add a lesson')">
-                    <form method="POST" action="{{ route('lms.lessons.store', $course) }}" class="grid gap-4 sm:grid-cols-[1fr_1fr_auto] sm:items-end">
-                        @csrf
-                        <x-academy.field name="title_ar" :label="__('Title in Arabic')" dir="rtl" required maxlength="255" />
-                        <x-academy.field name="title_en" :label="__('Title in English')" dir="ltr" required maxlength="255" />
-                        <button type="submit" class="scm-btn-primary">{{ __('Add') }}</button>
-                    </form>
-                </x-academy.panel>
             </div>
         @endif
     </div>

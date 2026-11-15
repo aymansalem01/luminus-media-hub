@@ -2,6 +2,7 @@
 
 use App\Http\Controllers\Lms\AdminController;
 use App\Http\Controllers\Lms\AssignmentController;
+use App\Http\Controllers\Lms\ContentController;
 use App\Http\Controllers\Lms\CourseController;
 use App\Http\Controllers\Lms\GradeController;
 use App\Http\Controllers\Lms\QuizController;
@@ -40,9 +41,10 @@ Route::middleware(['auth', 'verified'])->prefix('lms')->name('lms.')->group(func
     Route::prefix('courses/{course}')->group(function () {
         Route::get('/', [CourseController::class, 'show'])->name('course');
         Route::get('/live', [CourseController::class, 'courseLive'])->name('course.live');
-        Route::get('/content', [CourseController::class, 'courseContent'])->name('course.content');
-        Route::get('/topics/{topic}', [CourseController::class, 'topic'])->name('topic');
-        Route::get('/topics/{topic}/file', [CourseController::class, 'download'])->name('topic.file');
+        Route::get('/content', [ContentController::class, 'index'])->name('course.content');
+        Route::get('/lessons/{lesson}', [ContentController::class, 'lesson'])->name('lesson');
+        Route::get('/topics/{topic}', [ContentController::class, 'topic'])->name('topic');
+        Route::get('/topics/{topic}/file', [ContentController::class, 'file'])->name('topic.file');
         Route::get('/live/{session}/join', [CourseController::class, 'join'])->name('live.join');
 
         // Assignments and submissions
@@ -91,14 +93,16 @@ Route::middleware(['auth', 'verified'])->prefix('lms')->name('lms.')->group(func
         Route::get('/grades', [GradeController::class, 'myGrades'])->name('grades');
 
         // Instructors and admins only (policy "teach")
-        Route::post('/lessons', [CourseController::class, 'storeLesson'])->name('lessons.store');
-        Route::put('/lessons/{lesson}', [CourseController::class, 'updateLesson'])->name('lessons.update');
-        Route::delete('/lessons/{lesson}', [CourseController::class, 'destroyLesson'])->name('lessons.destroy');
-        Route::get('/lessons/{lesson}/topics/new', [CourseController::class, 'createTopic'])->name('topics.create');
-        Route::post('/lessons/{lesson}/topics', [CourseController::class, 'storeTopic'])->name('topics.store');
-        Route::get('/topics/{topic}/edit', [CourseController::class, 'editTopic'])->name('topics.edit');
-        Route::put('/topics/{topic}', [CourseController::class, 'updateTopic'])->name('topics.update');
-        Route::delete('/topics/{topic}', [CourseController::class, 'destroyTopic'])->name('topics.destroy');
+        Route::post('/lessons', [ContentController::class, 'storeLesson'])->name('lessons.store');
+        Route::put('/lessons/{lesson}', [ContentController::class, 'updateLesson'])->name('lessons.update');
+        Route::post('/lessons/{lesson}/move', [ContentController::class, 'moveLesson'])->name('lessons.move');
+        Route::delete('/lessons/{lesson}', [ContentController::class, 'destroyLesson'])->name('lessons.destroy');
+        Route::get('/lessons/{lesson}/topics/new', [ContentController::class, 'createTopic'])->name('topics.create');
+        Route::post('/lessons/{lesson}/topics', [ContentController::class, 'storeTopic'])->name('topics.store');
+        Route::get('/topics/{topic}/edit', [ContentController::class, 'editTopic'])->name('topics.edit');
+        Route::put('/topics/{topic}', [ContentController::class, 'updateTopic'])->name('topics.update');
+        Route::post('/topics/{topic}/move', [ContentController::class, 'moveTopic'])->name('topics.move');
+        Route::delete('/topics/{topic}', [ContentController::class, 'destroyTopic'])->name('topics.destroy');
         Route::post('/live', [CourseController::class, 'storeLive'])->name('live.store');
         Route::put('/live/{session}', [CourseController::class, 'updateLive'])->name('live.update');
         Route::delete('/live/{session}', [CourseController::class, 'destroyLive'])->name('live.destroy');

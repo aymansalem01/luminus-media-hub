@@ -4,6 +4,7 @@
     // [label, route name or null when the page is not built yet, route pattern]
     $tabs = [
         [__('Overview'), 'lms.course', 'lms.course'],
+        [__('Content'), 'lms.course.content', ['lms.course.content', 'lms.lesson', 'lms.topic', 'lms.topics.*']],
         [__('Assignments'), 'lms.assignments', ['lms.assignments', 'lms.assignments.*', 'lms.assignment']],
         [__('Live Sessions'), 'lms.course.live', 'lms.course.live'],
         [__('Quizzes'), 'lms.quizzes', ['lms.quizzes', 'lms.quizzes.*', 'lms.quiz']],
@@ -14,7 +15,6 @@
     }
     if ($canTeach) {
         array_push($tabs,
-            [__('Content'), 'lms.course.content', ['lms.course.content', 'lms.topics.*']],
             [__('Rubrics'), 'lms.rubrics', ['lms.rubrics', 'lms.rubrics.*']],
             [__('Grading'), 'lms.grading', 'lms.grading'],
             [__('Progress'), null, null],

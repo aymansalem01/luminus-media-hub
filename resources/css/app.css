@@ -171,3 +171,18 @@ select:focus[data-flux-control] {
         @apply leading-[1.75];
     }
 }
+
+/* Written LMS pages (Markdown output). */
+@layer components {
+    .lms-prose h1 { @apply mt-8 font-display text-3xl font-bold leading-tight; }
+    .lms-prose h2 { @apply mt-7 font-display text-2xl font-semibold leading-tight; }
+    .lms-prose h3 { @apply mt-6 font-display text-xl font-semibold; }
+    .lms-prose p { @apply mt-4; }
+    .lms-prose ul { @apply mt-4 list-disc space-y-1 ps-6; }
+    .lms-prose ol { @apply mt-4 list-decimal space-y-1 ps-6; }
+    .lms-prose a { @apply text-signal underline underline-offset-4; }
+    .lms-prose blockquote { @apply mt-4 border-s-4 border-signal ps-4 text-dust; }
+    .lms-prose code { @apply rounded bg-paper-200 px-1.5 py-0.5 text-sm dark:bg-ink-700; }
+    .lms-prose strong { @apply font-semibold; }
+    .lms-prose > :first-child { @apply mt-0; }
+}

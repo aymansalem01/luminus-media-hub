@@ -8,7 +8,7 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 
 /**
- * A unit or week inside a course. It holds topics.
+ * A lesson is a named folder inside a course. It holds topics.
  */
 class Lesson extends Model
 {

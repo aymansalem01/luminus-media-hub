@@ -6,21 +6,17 @@ use App\Enums\AccountType;
 use App\Http\Controllers\Controller;
 use App\Models\Lms\Course;
 use App\Models\Lms\GradeEntry;
-use App\Models\Lms\Lesson;
 use App\Models\Lms\LiveSession;
 use App\Models\Lms\Program;
 use App\Models\Lms\Submission;
-use App\Models\Lms\Topic;
 use App\Models\User;
 use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Gate;
-use Illuminate\Support\Facades\Storage;
 use Illuminate\Validation\Rule;
 use Illuminate\View\View;
-use Symfony\Component\HttpFoundation\StreamedResponse;
 
 /**
  * What students and instructors see: the dashboard, a course, its content
@@ -28,8 +24,6 @@ use Symfony\Component\HttpFoundation\StreamedResponse;
  */
 class CourseController extends Controller
 {
-    private const FILE_RULES = ['nullable', 'file', 'max:51200', 'mimes:pdf,doc,docx,ppt,pptx,xls,xlsx,txt,zip,jpg,jpeg,png,webp,mp3,wav,mp4,mov'];
-
     public function dashboard(Request $request): View
     {
         $user = $request->user();
@@ -93,13 +87,6 @@ class CourseController extends Controller
         return $this->coursePage($course, 'live');
     }
 
-    public function courseContent(Course $course): View
-    {
-        Gate::authorize('teach', $course);
-
-        return $this->coursePage($course, 'content');
-    }
-
     private function coursePage(Course $course, string $tab): View
     {
         Gate::authorize('view', $course);
@@ -111,23 +98,6 @@ class CourseController extends Controller
         ]);
     }
 
-    public function topic(Course $course, Topic $topic): View
-    {
-        Gate::authorize('view', $course);
-        $this->ensureTopicIn($course, $topic);
-
-        return view('lms.topic', ['course' => $course, 'topic' => $topic, 'canTeach' => Gate::allows('teach', $course)]);
-    }
-
-    public function download(Course $course, Topic $topic): StreamedResponse
-    {
-        Gate::authorize('view', $course);
-        $this->ensureTopicIn($course, $topic);
-        abort_unless($topic->file_path && Storage::disk('local')->exists($topic->file_path), 404);
-
-        return Storage::disk('local')->download($topic->file_path, $topic->file_name);
-    }
-
     /**
      * Students reach the meeting only through this check, never a raw link.
      */
@@ -137,91 +107,6 @@ class CourseController extends Controller
         abort_unless($session->course_id === $course->id, 404);
 
         return redirect()->away($session->meeting_url);
-    }
-
-    // ── Instructor: lessons ──────────────────────────────────────────────
-
-    public function storeLesson(Request $request, Course $course): RedirectResponse
-    {
-        Gate::authorize('teach', $course);
-
-        $course->lessons()->create($this->titles($request) + ['position' => (int) $course->lessons()->max('position') + 1]);
-
-        return back()->with('success', __('Lesson added.'));
-    }
-
-    public function updateLesson(Request $request, Course $course, Lesson $lesson): RedirectResponse
-    {
-        Gate::authorize('teach', $course);
-        abort_unless($lesson->course_id === $course->id, 404);
-
-        $lesson->update($this->titles($request));
-
-        return back()->with('success', __('Lesson updated.'));
-    }
-
-    public function destroyLesson(Course $course, Lesson $lesson): RedirectResponse
-    {
-        Gate::authorize('teach', $course);
-        abort_unless($lesson->course_id === $course->id, 404);
-
-        foreach ($lesson->topics as $topic) {
-            $this->deleteFile($topic);
-        }
-        $lesson->delete();
-
-        return back()->with('success', __('Lesson deleted.'));
-    }
-
-    // ── Instructor: topics ───────────────────────────────────────────────
-
-    public function createTopic(Course $course, Lesson $lesson): View
-    {
-        Gate::authorize('teach', $course);
-        abort_unless($lesson->course_id === $course->id, 404);
-
-        return view('lms.topic-form', ['course' => $course, 'lesson' => $lesson, 'topic' => null]);
-    }
-
-    public function storeTopic(Request $request, Course $course, Lesson $lesson): RedirectResponse
-    {
-        Gate::authorize('teach', $course);
-        abort_unless($lesson->course_id === $course->id, 404);
-
-        $topic = $lesson->topics()->create($this->topicData($request) + ['position' => (int) $lesson->topics()->max('position') + 1]);
-        $this->storeFile($request, $topic);
-
-        return redirect()->route('lms.course.content', $course)->with('success', __('Topic added.'));
-    }
-
-    public function editTopic(Course $course, Topic $topic): View
-    {
-        Gate::authorize('teach', $course);
-        $this->ensureTopicIn($course, $topic);
-
-        return view('lms.topic-form', ['course' => $course, 'lesson' => $topic->lesson, 'topic' => $topic]);
-    }
-
-    public function updateTopic(Request $request, Course $course, Topic $topic): RedirectResponse
-    {
-        Gate::authorize('teach', $course);
-        $this->ensureTopicIn($course, $topic);
-
-        $topic->update($this->topicData($request));
-        $this->storeFile($request, $topic);
-
-        return redirect()->route('lms.topic', [$course, $topic])->with('success', __('Topic updated.'));
-    }
-
-    public function destroyTopic(Course $course, Topic $topic): RedirectResponse
-    {
-        Gate::authorize('teach', $course);
-        $this->ensureTopicIn($course, $topic);
-
-        $this->deleteFile($topic);
-        $topic->delete();
-
-        return redirect()->route('lms.course.content', $course)->with('success', __('Topic deleted.'));
     }
 
     // ── Instructor: live classes ─────────────────────────────────────────
@@ -310,31 +195,6 @@ class CourseController extends Controller
             ->with('course')->orderBy('starts_at')->limit(50)->get();
     }
 
-    /** @return array<string, string> */
-    private function titles(Request $request): array
-    {
-        return $request->validate([
-            'title_en' => ['required', 'string', 'max:255'],
-            'title_ar' => ['required', 'string', 'max:255'],
-        ]);
-    }
-
-    /** @return array<string, mixed> */
-    private function topicData(Request $request): array
-    {
-        $data = $request->validate([
-            'title_en' => ['required', 'string', 'max:255'],
-            'title_ar' => ['required', 'string', 'max:255'],
-            'body_en' => ['nullable', 'string', 'max:50000'],
-            'body_ar' => ['nullable', 'string', 'max:50000'],
-            'video_url' => ['nullable', 'url:https', 'max:500'],
-            'file' => self::FILE_RULES,
-        ]);
-        unset($data['file']);
-
-        return $data;
-    }
-
     /** @return array<string, mixed> */
     private function liveData(Request $request): array
     {
@@ -346,31 +206,5 @@ class CourseController extends Controller
             'meeting_url' => ['required', 'url:https', 'max:500'],
             'recording_url' => ['nullable', 'url:https', 'max:500'],
         ]);
-    }
-
-    private function storeFile(Request $request, Topic $topic): void
-    {
-        if (! $file = $request->file('file')) {
-            return;
-        }
-
-        $this->deleteFile($topic);
-        // Stored under a random name on the private disk; only served through download().
-        $topic->forceFill([
-            'file_path' => $file->store('lms/topics', 'local'),
-            'file_name' => mb_substr($file->getClientOriginalName(), -200),
-        ])->save();
-    }
-
-    private function deleteFile(Topic $topic): void
-    {
-        if ($topic->file_path) {
-            Storage::disk('local')->delete($topic->file_path);
-        }
-    }
-
-    private function ensureTopicIn(Course $course, Topic $topic): void
-    {
-        abort_unless($topic->lesson()->where('course_id', $course->id)->exists(), 404);
     }
 }
