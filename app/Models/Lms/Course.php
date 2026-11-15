@@ -83,6 +83,24 @@ class Course extends Model
         return $this->hasMany(LiveSession::class)->orderBy('starts_at');
     }
 
+    /** @return HasMany<Assignment, $this> */
+    public function assignments(): HasMany
+    {
+        return $this->hasMany(Assignment::class)->orderByRaw('due_at is null')->orderBy('due_at')->orderBy('id');
+    }
+
+    /** @return HasMany<Rubric, $this> */
+    public function rubrics(): HasMany
+    {
+        return $this->hasMany(Rubric::class)->orderBy('title');
+    }
+
+    /** @return HasMany<GradeItem, $this> */
+    public function gradeItems(): HasMany
+    {
+        return $this->hasMany(GradeItem::class)->orderBy('position')->orderBy('id');
+    }
+
     public function isTaughtBy(User $user): bool
     {
         return $this->instructors()->whereKey($user->id)->exists();

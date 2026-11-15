@@ -1,7 +1,9 @@
 <?php
 
 use App\Http\Controllers\Lms\AdminController;
+use App\Http\Controllers\Lms\AssignmentController;
 use App\Http\Controllers\Lms\CourseController;
+use App\Http\Controllers\Lms\GradeController;
 use Illuminate\Support\Facades\Route;
 
 /*
@@ -16,7 +18,10 @@ Route::middleware(['auth', 'verified'])->prefix('lms')->name('lms.')->group(func
     // Admin setup
     Route::get('/manage', [AdminController::class, 'index'])->name('admin.index');
     Route::post('/manage/courses', [AdminController::class, 'store'])->name('admin.store');
+    Route::get('/manage/programs', [AdminController::class, 'programs'])->name('admin.programs');
     Route::post('/manage/programs', [AdminController::class, 'storeProgram'])->name('admin.programs.store');
+    Route::put('/manage/programs/{program}', [AdminController::class, 'updateProgram'])->name('admin.programs.update');
+    Route::delete('/manage/programs/{program}', [AdminController::class, 'destroyProgram'])->name('admin.programs.destroy');
     Route::get('/manage/templates/{type}', [AdminController::class, 'template'])->name('admin.template');
     Route::post('/manage/import/courses', [AdminController::class, 'importCourses'])->name('admin.import.courses');
     Route::post('/manage/import/students', [AdminController::class, 'importStudents'])->name('admin.import.students');
@@ -27,6 +32,8 @@ Route::middleware(['auth', 'verified'])->prefix('lms')->name('lms.')->group(func
 
     Route::get('/courses', [CourseController::class, 'courses'])->name('courses');
     Route::get('/live', [CourseController::class, 'live'])->name('live');
+    Route::get('/assignments', [AssignmentController::class, 'mine'])->name('assignments.mine');
+    Route::get('/grading', [AssignmentController::class, 'queue'])->name('grading.queue');
 
     // Courses
     Route::prefix('courses/{course}')->group(function () {
@@ -36,6 +43,32 @@ Route::middleware(['auth', 'verified'])->prefix('lms')->name('lms.')->group(func
         Route::get('/topics/{topic}', [CourseController::class, 'topic'])->name('topic');
         Route::get('/topics/{topic}/file', [CourseController::class, 'download'])->name('topic.file');
         Route::get('/live/{session}/join', [CourseController::class, 'join'])->name('live.join');
+
+        // Assignments and submissions
+        Route::get('/assignments', [AssignmentController::class, 'index'])->name('assignments');
+        Route::get('/assignments/new', [AssignmentController::class, 'create'])->name('assignments.create');
+        Route::post('/assignments', [AssignmentController::class, 'store'])->name('assignments.store');
+        Route::get('/assignments/{assignment}', [AssignmentController::class, 'show'])->name('assignment');
+        Route::get('/assignments/{assignment}/edit', [AssignmentController::class, 'edit'])->name('assignments.edit');
+        Route::put('/assignments/{assignment}', [AssignmentController::class, 'update'])->name('assignments.update');
+        Route::delete('/assignments/{assignment}', [AssignmentController::class, 'destroy'])->name('assignments.destroy');
+        Route::post('/assignments/{assignment}/submit', [AssignmentController::class, 'submit'])->middleware('throttle:20,1')->name('assignments.submit');
+        Route::get('/assignments/{assignment}/submissions/{submission}/file', [AssignmentController::class, 'file'])->name('assignments.file');
+        Route::get('/assignments/{assignment}/submissions/{submission}/grade', [AssignmentController::class, 'grade'])->name('assignments.grade');
+        Route::post('/assignments/{assignment}/submissions/{submission}/grade', [AssignmentController::class, 'saveGrade'])->name('assignments.grade.save');
+
+        // Rubrics, gradebook, my grades
+        Route::get('/rubrics', [GradeController::class, 'rubrics'])->name('rubrics');
+        Route::get('/rubrics/new', [GradeController::class, 'createRubric'])->name('rubrics.create');
+        Route::post('/rubrics', [GradeController::class, 'storeRubric'])->name('rubrics.store');
+        Route::get('/rubrics/{rubric}/edit', [GradeController::class, 'editRubric'])->name('rubrics.edit');
+        Route::put('/rubrics/{rubric}', [GradeController::class, 'updateRubric'])->name('rubrics.update');
+        Route::delete('/rubrics/{rubric}', [GradeController::class, 'destroyRubric'])->name('rubrics.destroy');
+        Route::get('/grading', [GradeController::class, 'gradebook'])->name('grading');
+        Route::post('/grading/items', [GradeController::class, 'saveItems'])->name('grading.items');
+        Route::delete('/grading/items/{item}', [GradeController::class, 'destroyItem'])->name('grading.items.destroy');
+        Route::post('/grading/scores', [GradeController::class, 'saveScores'])->name('grading.scores');
+        Route::get('/grades', [GradeController::class, 'myGrades'])->name('grades');
 
         // Instructors and admins only (policy "teach")
         Route::post('/lessons', [CourseController::class, 'storeLesson'])->name('lessons.store');

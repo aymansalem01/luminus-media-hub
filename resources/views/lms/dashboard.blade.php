@@ -80,7 +80,7 @@
                 </div>
                 <div class="rounded-2xl bg-paper-50 p-6 ring-1 ring-paper-200 dark:bg-ink-800 dark:ring-ink-700">
                     <h3 class="scm-label text-dust">{{ $role === 'student' ? __('Deadlines') : __('Pending Grades') }}</h3>
-                    <p class="mt-4 text-sm text-dust">{{ __('Assignments are coming in the next part of the LMS.') }}</p>
+                    <a href="{{ route($role === 'student' ? 'lms.assignments.mine' : 'lms.grading.queue') }}" class="scm-btn-ghost mt-4">{{ $role === 'student' ? __('Assignments') : __('Grading Queue') }}</a>
                 </div>
             </div>
         </section>

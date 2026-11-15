@@ -30,7 +30,7 @@ class AdminController extends Controller
 
     private const TEMPLATES = [
         'courses' => "code,title_en,title_ar,program,instructor_emails,status\nFILM101,Introduction to Film,مقدمة في السينما,Film Production,instructor@example.com,published\n",
-        'students' => "name,email,course_codes\nSara Ahmad,sara@example.com,FILM101 AUD101\n",
+        'students' => "name,email,program,course_codes\nSara Ahmad,sara@example.com,FILM,FILM101 AUD101\n",
     ];
 
     public function index(): View
@@ -71,16 +71,53 @@ class AdminController extends Controller
         return back()->with('success', __('Course updated.'));
     }
 
+    public function programs(): View
+    {
+        Gate::authorize('administer', Course::class);
+
+        return view('lms.admin.programs', ['programs' => Program::withCount(['courses', 'students'])->orderBy('name_en')->get()]);
+    }
+
     public function storeProgram(Request $request): RedirectResponse
     {
         Gate::authorize('administer', Course::class);
 
-        Program::create($request->validate([
-            'name_en' => ['required', 'string', 'max:255'],
-            'name_ar' => ['required', 'string', 'max:255'],
-        ]));
+        Program::create($this->programData($request));
 
         return back()->with('success', __('Program added.'));
+    }
+
+    public function updateProgram(Request $request, Program $program): RedirectResponse
+    {
+        Gate::authorize('administer', Course::class);
+
+        $program->update($this->programData($request, $program));
+
+        return back()->with('success', __('Program saved.'));
+    }
+
+    public function destroyProgram(Program $program): RedirectResponse
+    {
+        Gate::authorize('administer', Course::class);
+
+        $program->delete();
+
+        return back()->with('success', __('Program deleted.'));
+    }
+
+    /** @return array<string, mixed> */
+    private function programData(Request $request, ?Program $program = null): array
+    {
+        $data = $request->validate([
+            'code' => ['nullable', 'string', 'max:16', 'regex:/^[A-Za-z0-9-]+$/', Rule::unique('lms_programs', 'code')->ignore($program?->id)],
+            'name_en' => ['required', 'string', 'max:255'],
+            'name_ar' => ['required', 'string', 'max:255'],
+            'description_en' => ['nullable', 'string', 'max:2000'],
+            'description_ar' => ['nullable', 'string', 'max:2000'],
+        ]);
+        $data['code'] = filled($data['code'] ?? null) ? Str::upper($data['code']) : null;
+
+        return $data;
     }
 
     /**
@@ -225,6 +262,15 @@ class AdminController extends Controller
                     $report['created']++;
                 } else {
                     $report['updated']++;
+                }
+
+                if (($row['program'] ?? '') !== '') {
+                    $program = Program::where('code', Str::upper($row['program']))->orWhere('name_en', $row['program'])->orWhere('name_ar', $row['program'])->first();
+                    if ($program) {
+                        $user->forceFill(['lms_program_id' => $program->id])->save();
+                    } else {
+                        $report['problems'][] = __('Line :line: no program called :program.', ['line' => $line, 'program' => $row['program']]);
+                    }
                 }
 
                 foreach (CsvReader::list($row['course_codes'] ?? '') as $code) {

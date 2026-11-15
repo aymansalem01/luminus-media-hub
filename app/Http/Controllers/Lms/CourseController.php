@@ -5,9 +5,11 @@ namespace App\Http\Controllers\Lms;
 use App\Enums\AccountType;
 use App\Http\Controllers\Controller;
 use App\Models\Lms\Course;
+use App\Models\Lms\GradeEntry;
 use App\Models\Lms\Lesson;
 use App\Models\Lms\LiveSession;
 use App\Models\Lms\Program;
+use App\Models\Lms\Submission;
 use App\Models\Lms\Topic;
 use App\Models\User;
 use Illuminate\Database\Eloquent\Collection;
@@ -46,14 +48,14 @@ class CourseController extends Controller
         $stats = match ($role) {
             'student' => [
                 [__('Enrolled Courses'), $courses->count(), 'courses'],
-                [__('Assignments Done'), '—', 'tasks'],
-                [__('Avg. Grade'), '—', 'trend'],
+                [__('Assignments Done'), Submission::where('student_id', $user->id)->count(), 'tasks'],
+                [__('Avg. Grade'), $this->averagePercent($user), 'trend'],
                 [__('Upcoming Sessions'), $upcoming->count(), 'live'],
             ],
             'instructor' => [
                 [__('LMS:Courses'), $courses->count(), 'courses'],
                 [__('Total Students'), DB::table('lms_enrollments')->whereIn('course_id', $courses->pluck('id'))->distinct()->count('user_id'), 'people'],
-                [__('Pending Grades'), '—', 'tasks'],
+                [__('Pending Grades'), $this->pendingCount($courses), 'tasks'],
                 [__('Upcoming Sessions'), $upcoming->count(), 'live'],
             ],
             'admin' => [
@@ -254,6 +256,34 @@ class CourseController extends Controller
     }
 
     // ── helpers ──────────────────────────────────────────────────────────
+
+    /** A student's average across their released, scored grades. */
+    private function averagePercent(User $user): string
+    {
+        $average = GradeEntry::query()
+            ->join('lms_grade_items', 'lms_grade_items.id', '=', 'lms_grade_entries.grade_item_id')
+            ->where('student_id', $user->id)->whereNotNull('released_at')->whereNotNull('score')->where('max_score', '>', 0)
+            ->avg(DB::raw('score / max_score * 100'));
+
+        return $average === null ? '—' : round((float) $average).'%';
+    }
+
+    /**
+     * Submissions in these courses that have no score yet.
+     *
+     * @param  Collection<int, Course>  $courses
+     */
+    private function pendingCount(Collection $courses): int
+    {
+        return Submission::query()
+            ->join('lms_assignments', 'lms_assignments.id', '=', 'lms_submissions.assignment_id')
+            ->whereIn('lms_assignments.course_id', $courses->pluck('id'))
+            ->whereNotExists(fn ($q) => $q->from('lms_grade_entries')
+                ->whereColumn('lms_grade_entries.grade_item_id', 'lms_assignments.grade_item_id')
+                ->whereColumn('lms_grade_entries.student_id', 'lms_submissions.student_id')
+                ->whereNotNull('lms_grade_entries.score'))
+            ->count();
+    }
 
     private function ensureCollegeAccount(Request $request): void
     {
