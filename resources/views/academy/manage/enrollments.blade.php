@@ -21,6 +21,35 @@
         </aside>
 
         <section aria-labelledby="enrollments-heading">
+            @if ($pending->isNotEmpty())
+                <div class="mb-10">
+                    <h2 class="font-display text-lg font-semibold">{{ __('Waiting for approval') }} <span class="scm-label text-signal" dir="ltr">{{ $pending->count() }}</span></h2>
+                    <ul class="mt-5 divide-y divide-paper-200 overflow-hidden rounded-3xl bg-paper-50 ring-1 ring-signal/40 dark:divide-ink-700 dark:bg-ink-800">
+                        @foreach ($pending as $request)
+                            <li class="flex flex-wrap items-center gap-4 px-5 py-4 sm:px-6">
+                                <div class="min-w-0 flex-1">
+                                    <p class="font-medium">{{ $request->user?->name }}</p>
+                                    <p class="truncate text-sm text-dust" dir="ltr">{{ $request->user?->email }}</p>
+                                    @if ($request->user && ! $request->user->hasVerifiedEmail())
+                                        <p class="text-xs text-signal-600">{{ __('Email not confirmed yet') }}</p>
+                                    @endif
+                                </div>
+                                <p class="min-w-0 truncate text-sm sm:w-56" dir="{{ $request->course?->translatedDirection('title') }}">{{ $request->course?->translated('title') }}</p>
+                                <form method="POST" action="{{ route('academy.manage.enrollments.approve', $request) }}">
+                                    @csrf
+                                    <button type="submit" class="scm-btn-primary !px-4 !py-1.5 text-xs">{{ __('Approve') }}</button>
+                                </form>
+                                <form method="POST" action="{{ route('academy.manage.enrollments.destroy', $request) }}" onsubmit="return confirm(@js(__('Decline this request?')))">
+                                    @csrf
+                                    @method('DELETE')
+                                    <button type="submit" class="scm-btn-ghost !px-4 !py-1.5 text-xs hover:!border-signal hover:text-signal-600">{{ __('Decline') }}</button>
+                                </form>
+                            </li>
+                        @endforeach
+                    </ul>
+                </div>
+            @endif
+
             <div class="flex items-baseline justify-between gap-4">
                 <h2 id="enrollments-heading" class="font-display text-lg font-semibold">{{ __('Recent access') }}</h2>
                 <span class="scm-label text-dust" dir="ltr">{{ $enrollments->total() }}</span>

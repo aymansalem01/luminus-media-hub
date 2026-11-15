@@ -15,9 +15,23 @@ class Enrollment extends Model
 {
     public const SOURCE_ADMIN = 'admin';
 
+    public const SOURCE_SELF = 'self';
+
+    public const STATUS_APPROVED = 'approved';
+
+    public const STATUS_PENDING = 'pending';
+
     protected $table = 'scm_enrollments';
 
-    protected $fillable = ['course_id', 'user_id', 'source'];
+    protected $fillable = ['course_id', 'user_id', 'source', 'status'];
+
+    /** @var array<string, mixed> */
+    protected $attributes = ['status' => self::STATUS_APPROVED];
+
+    public function isPending(): bool
+    {
+        return $this->status === self::STATUS_PENDING;
+    }
 
     /**
      * @return array<string, string>

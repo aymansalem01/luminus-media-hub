@@ -30,6 +30,8 @@ class CourseRequest extends FormRequest
             'format' => ['required', Rule::in(array_keys(Course::formats()))],
             'price' => ['required', 'numeric', 'min:0', 'max:999999'],
             'status' => ['required', Rule::in([Course::STATUS_DRAFT, Course::STATUS_PUBLISHED])],
+            'ends_at' => ['nullable', 'date'],
+            'allow_self_signup' => ['nullable', 'boolean'],
         ];
     }
 
@@ -51,6 +53,8 @@ class CourseRequest extends FormRequest
             'format' => $data['format'],
             'price_cents' => (int) round((float) $data['price'] * 100),
             'status' => $data['status'],
+            'ends_at' => $data['ends_at'] ?? null,
+            'allow_self_signup' => (bool) ($data['allow_self_signup'] ?? false),
         ];
     }
 }

@@ -42,6 +42,7 @@ class CatalogController extends Controller
         return view('academy.course', [
             'course' => $course,
             'isEnrolled' => (bool) $request->user()?->isEnrolledIn($course),
+            'isPending' => (bool) $request->user()?->enrollments()->where('course_id', $course->id)->where('status', 'pending')->exists(),
         ]);
     }
 }

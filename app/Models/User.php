@@ -111,16 +111,34 @@ class User extends Authenticatable implements MustVerifyEmail
 
         $grants = $this->toolGrants()->current()->where('tool_id', $tool->id)->get();
 
-        if ($grants->isEmpty()) {
-            return false;
-        }
-
-        // An open-ended grant wins; otherwise the latest end date counts.
+        // An open-ended grant wins.
         if ($grants->contains(fn (ToolGrant $grant) => $grant->ends_at === null)) {
             return null;
         }
 
-        return $grants->max('ends_at');
+        // Otherwise the latest end date counts, across grants and film courses.
+        $ends = collect([$grants->max('ends_at'), $this->filmCourseToolsEndAt()])->filter();
+
+        return $ends->isEmpty() ? false : $ends->max();
+    }
+
+    /**
+     * Film short-course students get every tool until the end of the last
+     * day of their course. A course with no end date gives no tool access.
+     */
+    private function filmCourseToolsEndAt(): ?CarbonInterface
+    {
+        if ($this->account_type !== AccountType::ShortCourseStudent) {
+            return null;
+        }
+
+        $lastDay = $this->enrolledCourses()
+            ->where('category', Course::CATEGORY_FILM)
+            ->where('scm_courses.status', Course::STATUS_PUBLISHED)
+            ->whereDate('ends_at', '>=', today())
+            ->max('ends_at');
+
+        return $lastDay ? now()->parse($lastDay)->endOfDay() : null;
     }
 
     /**
@@ -160,7 +178,9 @@ class User extends Authenticatable implements MustVerifyEmail
     /** @return BelongsToMany<Course, $this> */
     public function enrolledCourses(): BelongsToMany
     {
-        return $this->belongsToMany(Course::class, 'scm_enrollments', 'user_id', 'course_id')->withTimestamps();
+        return $this->belongsToMany(Course::class, 'scm_enrollments', 'user_id', 'course_id')
+            ->wherePivot('status', Enrollment::STATUS_APPROVED)
+            ->withTimestamps();
     }
 
     /** @return HasMany<Course, $this> */
@@ -194,7 +214,7 @@ class User extends Authenticatable implements MustVerifyEmail
      */
     public function isEnrolledIn(Course $course): bool
     {
-        return $this->enrollments()->where('course_id', $course->id)->exists();
+        return $this->enrollments()->where('course_id', $course->id)->where('status', Enrollment::STATUS_APPROVED)->exists();
     }
 
     /**

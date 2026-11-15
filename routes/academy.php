@@ -5,6 +5,7 @@ use App\Http\Controllers\Academy\ContentController;
 use App\Http\Controllers\Academy\CourseController;
 use App\Http\Controllers\Academy\EnrollmentController;
 use App\Http\Controllers\Academy\HomeController;
+use App\Http\Controllers\Academy\JoinController;
 use App\Http\Controllers\Academy\LearningController;
 use Illuminate\Support\Facades\Route;
 
@@ -17,6 +18,11 @@ use Illuminate\Support\Facades\Route;
 Route::get('/short-courses', HomeController::class)->name('academy.home');
 Route::get('/short-courses/courses', [CatalogController::class, 'index'])->name('academy.catalog');
 Route::get('/short-courses/courses/{course:slug}', [CatalogController::class, 'show'])->name('academy.course');
+
+// Self sign-up, only on courses where staff switched it on. Throttled against abuse.
+Route::get('/short-courses/courses/{course:slug}/join', [JoinController::class, 'create'])->name('academy.join');
+Route::post('/short-courses/courses/{course:slug}/join', [JoinController::class, 'store'])->middleware('throttle:6,1')->name('academy.join.store');
+Route::post('/short-courses/courses/{course:slug}/request', [JoinController::class, 'request'])->middleware(['auth', 'verified', 'throttle:6,1'])->name('academy.join.request');
 
 /*
 |--------------------------------------------------------------------------
@@ -66,5 +72,6 @@ Route::middleware(['auth', 'verified'])->prefix('short-courses/manage')->group(f
 
     Route::get('/enrollments', [EnrollmentController::class, 'index'])->name('academy.manage.enrollments');
     Route::post('/enrollments', [EnrollmentController::class, 'store'])->name('academy.manage.enrollments.store');
+    Route::post('/enrollments/{enrollment}/approve', [EnrollmentController::class, 'approve'])->name('academy.manage.enrollments.approve');
     Route::delete('/enrollments/{enrollment}', [EnrollmentController::class, 'destroy'])->name('academy.manage.enrollments.destroy');
 });

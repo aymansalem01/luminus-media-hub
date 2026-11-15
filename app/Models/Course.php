@@ -29,6 +29,8 @@ class Course extends Model
 {
     use HasTranslations;
 
+    public const CATEGORY_FILM = 'filmmaking';
+
     public const STATUS_DRAFT = 'draft';
 
     public const STATUS_PUBLISHED = 'published';
@@ -38,7 +40,7 @@ class Course extends Model
     protected $fillable = [
         'instructor_id', 'slug', 'title_ar', 'title_en',
         'description_ar', 'description_en', 'category', 'format',
-        'price_cents', 'currency', 'status',
+        'price_cents', 'currency', 'status', 'ends_at', 'allow_self_signup',
     ];
 
     /**
@@ -49,6 +51,8 @@ class Course extends Model
         return [
             'price_cents' => 'integer',
             'instructor_id' => 'integer',
+            'ends_at' => 'date',
+            'allow_self_signup' => 'boolean',
         ];
     }
 
@@ -91,6 +95,22 @@ class Course extends Model
         return (Str::slug($titleEn) ?: 'course').'-'.Str::lower(Str::random(7));
     }
 
+    /**
+     * Film courses give their students ATHEER and the Film Simulation.
+     */
+    public function givesTools(): bool
+    {
+        return $this->category === self::CATEGORY_FILM;
+    }
+
+    /**
+     * Whether people may register themselves for this course right now.
+     */
+    public function acceptsSelfSignup(): bool
+    {
+        return $this->allow_self_signup && $this->isPublished();
+    }
+
     public function isPublished(): bool
     {
         return $this->status === self::STATUS_PUBLISHED;
@@ -101,7 +121,7 @@ class Course extends Model
      */
     public function scopePublished(Builder $query): void
     {
-        $query->where('status', self::STATUS_PUBLISHED);
+        $query->where($this->qualifyColumn('status'), self::STATUS_PUBLISHED);
     }
 
     /** @return HasMany<Module, $this> */

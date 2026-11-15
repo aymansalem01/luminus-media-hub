@@ -76,10 +76,23 @@
                             </a>
                         @elseif (auth()->check() && auth()->user()->can('learn', $course))
                             <a href="{{ route('academy.learn.course', $course) }}" class="scm-btn-primary w-full !py-3">{{ __('Preview as learner') }}</a>
+                        @elseif ($isPending)
+                            <p class="rounded-2xl bg-paper-200/60 p-4 text-sm leading-relaxed">{{ __('Your request is waiting for the team to approve it.') }}</p>
+                        @elseif (auth()->check() && $course->acceptsSelfSignup() && auth()->user()->account_type === \App\Enums\AccountType::ShortCourseStudent)
+                            <form method="POST" action="{{ route('academy.join.request', $course) }}">
+                                @csrf
+                                <button type="submit" class="scm-btn-primary w-full !py-3">{{ __('Request a place') }}</button>
+                            </form>
                         @elseif (auth()->check())
                             <p class="rounded-2xl bg-paper-200/60 p-4 text-sm leading-relaxed">
                                 {{ __('Course access is opened by the school team. Your account is ready — share your email with them to be enrolled:') }}
                                 <span class="mt-2 block font-medium" dir="ltr">{{ auth()->user()->email }}</span>
+                            </p>
+                        @elseif ($course->acceptsSelfSignup())
+                            <a href="{{ route('academy.join', $course) }}" class="scm-btn-primary w-full !py-3">{{ __('Register for this course') }}</a>
+                            <p class="mt-3 text-center text-sm text-dust">
+                                {{ __('Already have one?') }}
+                                <a href="{{ route('login') }}" class="font-medium text-ink underline decoration-signal underline-offset-4">{{ __('Sign in') }}</a>
                             </p>
                         @else
                             @if (Route::has('register'))<a href="{{ route('register') }}" class="scm-btn-primary w-full !py-3">{{ __('Create an account to join') }}</a>@else<a href="{{ route('login') }}" class="scm-btn-primary w-full !py-3">{{ __('Sign in to join') }}</a>@endif

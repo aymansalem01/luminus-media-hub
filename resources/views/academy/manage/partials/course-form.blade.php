@@ -34,6 +34,16 @@
                     :options="collect($formats)->map(fn ($label) => __($label))->all()" />
                 <x-academy.field name="price" type="number" :label="__('Fee (USD)')" :value="$course ? $course->price_cents / 100 : 0"
                     min="0" max="999999" step="0.01" dir="ltr" required :hint="__('Enter 0 for a free course.')" />
+                <x-academy.field name="ends_at" type="date" :label="__('Course end date')" :value="$course?->ends_at?->format('Y-m-d')" dir="ltr"
+                    :hint="__('Filmmaking courses give students ATHEER and the Film Simulation until this date. Without a date, they get no tool access.')" />
+                <label class="flex items-start gap-3 text-sm">
+                    <input type="hidden" name="allow_self_signup" value="0">
+                    <input type="checkbox" name="allow_self_signup" value="1" class="mt-1 size-4 rounded accent-signal" @checked(old('allow_self_signup', $course?->allow_self_signup))>
+                    <span>
+                        <span class="font-medium">{{ __('Let people register themselves') }}</span>
+                        <span class="block text-dust">{{ __('They create an account on the course page. Every request still waits for your approval.') }}</span>
+                    </span>
+                </label>
             </div>
         </x-academy.panel>
 
