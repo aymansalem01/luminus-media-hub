@@ -28,17 +28,27 @@ class ContentController extends Controller
     /** A drawing arrives as a PNG data URL; this caps its size (about 6 MB). */
     private const MAX_DRAWING_CHARS = 8_000_000;
 
-    public function index(Request $request, Course $course): View
+    public function index(Course $course): View
     {
         Gate::authorize('view', $course);
-        $shared = $this->shared($course);
 
-        return view('lms.content.index', $shared + [
+        return view('lms.content.index', $this->shared($course));
+    }
+
+    /**
+     * Course Admin: the course's instructors and administrators export,
+     * import and copy its content here.
+     */
+    public function admin(Request $request, Course $course): View
+    {
+        Gate::authorize('teach', $course);
+
+        return view('lms.course-admin', [
+            'course' => $course,
+            'canTeach' => true,
             // Other courses whose content this person may copy in.
-            'copySources' => $shared['canTeach']
-                ? Course::query()->visibleTo($request->user())->whereKeyNot($course->id)->has('lessons')->orderBy('code')->get()
-                    ->filter(fn (Course $other) => Gate::allows('teach', $other))->values()
-                : collect(),
+            'copySources' => Course::query()->visibleTo($request->user())->whereKeyNot($course->id)->has('lessons')->orderBy('code')->get()
+                ->filter(fn (Course $other) => Gate::allows('teach', $other))->values(),
         ]);
     }
 

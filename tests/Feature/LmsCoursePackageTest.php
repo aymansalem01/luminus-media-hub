@@ -165,8 +165,15 @@ it('keeps export, import and copy away from students', function () {
     $this->get(route('lms.content.export', $this->source))->assertForbidden();
     $this->post(route('lms.content.import', $this->target), ['package' => zipUpload(['imsmanifest.xml' => '<manifest/>'])])->assertForbidden();
     $this->post(route('lms.content.copy', $this->target), ['from' => $this->source->id])->assertForbidden();
-    $this->get(route('lms.course.content', $this->source))->assertOk()->assertDontSee(route('lms.content.export', $this->source));
+    $this->get(route('lms.course.admin', $this->source))->assertForbidden();
+    $this->get(route('lms.course.content', $this->source))->assertOk()->assertDontSee(route('lms.course.admin', $this->source));
 
-    $this->actingAs($this->instructor)->get(route('lms.course.content', $this->source))->assertOk()->assertSee(route('lms.content.export', $this->source));
+    // The course's instructor and an administrator both get Course Admin.
+    $this->actingAs($this->instructor)->get(route('lms.course.admin', $this->source))->assertOk()
+        ->assertSee(route('lms.content.export', $this->source))->assertDontSee(route('lms.admin.course', $this->source));
+    $this->actingAs(User::factory()->admin()->create())->get(route('lms.course.admin', $this->source))->assertOk()
+        ->assertSee(route('lms.content.export', $this->source))->assertSee(route('lms.admin.course', $this->source));
+    $this->actingAs(User::factory()->instructor()->create())->get(route('lms.course.admin', $this->source))->assertForbidden();
+    $this->actingAs($this->instructor)->get(route('lms.course.content', $this->source))->assertOk()->assertSee(route('lms.course.admin', $this->source));
     $this->get(route('lms.lesson', [$this->source, $this->source->lessons()->first()]))->assertOk()->assertSee('name="title"', false);
 });

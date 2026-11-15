@@ -19,6 +19,7 @@
             [__('Grading'), 'lms.grading', 'lms.grading'],
             [__('Progress'), null, null],
             [__('Class Roster'), null, null],
+            [__('Course Admin'), 'lms.course.admin', 'lms.course.admin'],
         );
     }
 @endphp
@@ -32,7 +33,4 @@
             <span class="flex cursor-default items-center gap-2 whitespace-nowrap border-b-2 border-transparent px-4 py-3 text-dust/60">{{ $label }}<span class="rounded-full bg-paper-200 px-2 py-0.5 text-[10px] dark:bg-ink-700">{{ __('Soon') }}</span></span>
         @endif
     @endforeach
-    @can('administer', \App\Models\Lms\Course::class)
-        <a href="{{ route('lms.admin.course', $course) }}" class="whitespace-nowrap border-b-2 border-transparent px-4 py-3 text-dust transition hover:text-ink dark:hover:text-paper">{{ __('Course Admin') }}</a>
-    @endcan
 </nav>
