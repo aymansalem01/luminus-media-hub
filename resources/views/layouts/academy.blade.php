@@ -53,7 +53,8 @@
                 <a href="{{ route('tools.index') }}" @class(['rounded-full px-4 py-2 transition hover:bg-white/10', 'bg-white/10' => request()->routeIs('tools.*')])>{{ __('Tools') }}</a>
                 @auth
                     @can('manage-users')
-                        <a href="{{ route('admin.users.index') }}" @class(['rounded-full px-4 py-2 transition hover:bg-white/10', 'bg-white/10' => request()->routeIs('admin.*')])>{{ __('Accounts') }}</a>
+                        <a href="{{ route('admin.users.index') }}" @class(['rounded-full px-4 py-2 transition hover:bg-white/10', 'bg-white/10' => request()->routeIs('admin.users.*')])>{{ __('Accounts') }}</a>
+                        <a href="{{ route('admin.landing.edit') }}" @class(['rounded-full px-4 py-2 transition hover:bg-white/10', 'bg-white/10' => request()->routeIs('admin.landing.*')])>{{ __('Home page') }}</a>
                     @endcan
                 @endauth
             </nav>

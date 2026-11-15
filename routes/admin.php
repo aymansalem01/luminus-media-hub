@@ -1,5 +1,6 @@
 <?php
 
+use App\Http\Controllers\Admin\LandingController;
 use App\Http\Controllers\Admin\UserController;
 use Illuminate\Support\Facades\Route;
 
@@ -10,6 +11,9 @@ use Illuminate\Support\Facades\Route;
 */
 
 Route::middleware(['auth', 'verified'])->prefix('admin')->name('admin.')->group(function () {
+    Route::get('/home-page', [LandingController::class, 'edit'])->name('landing.edit');
+    Route::put('/home-page', [LandingController::class, 'update'])->name('landing.update');
+
     Route::get('/users', [UserController::class, 'index'])->name('users.index');
     Route::get('/users/new', [UserController::class, 'create'])->name('users.create');
     Route::post('/users', [UserController::class, 'store'])->name('users.store');

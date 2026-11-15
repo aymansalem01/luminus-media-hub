@@ -1,13 +1,23 @@
 <?php
 
 use App\Enums\AccountType;
+use App\Http\Controllers\Admin\LandingController;
 use App\Http\Middleware\SetLocale;
 use App\Models\Tool;
+use App\Support\Landing;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Route;
 
 // The hub's front door: introduces the two main sections, School LMS and Short Courses.
-Route::view('/', 'hub.home')->name('home');
+Route::get('/', fn () => view('hub.home', [
+    'c' => Landing::content(app()->getLocale()),
+    'images' => Landing::images(),
+    'isSample' => Landing::isSample(),
+]))->name('home');
+
+// Uploaded home page images (public).
+Route::get('/media/landing/{file}', [LandingController::class, 'media'])
+    ->where('file', '[A-Za-z0-9]{40}\.(jpg|jpeg|png|webp)')->name('landing.media');
 
 // School LMS entry. The LMS itself is built in a later step.
 Route::view('/lms', 'hub.lms')->name('lms.home');

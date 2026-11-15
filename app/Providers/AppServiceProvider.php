@@ -29,6 +29,9 @@ class AppServiceProvider extends ServiceProvider
 
         // Account management is for administrators only.
         Gate::define('manage-users', fn (User $user): bool => $user->isAdmin() && $user->is_active);
+
+        // Editing public pages (the marketing home page). Admins for now.
+        Gate::define('manage-site', fn (User $user): bool => $user->isAdmin() && $user->is_active);
     }
 
     /**
