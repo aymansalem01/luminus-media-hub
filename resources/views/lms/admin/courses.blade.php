@@ -1,11 +1,11 @@
-@extends('layouts.academy')
+@extends('layouts.lms')
 
 @section('title', __('Manage courses'))
 
 @section('content')
-    <x-academy.page-header :title="__('Manage courses')" :eyebrow="__('School LMS')" :back="route('lms.home')" :back-label="__('School LMS')">
+    <x-lms.header :title="__('Manage courses')" :eyebrow="__('School LMS')" :back="route('lms.home')" :back-label="__('School LMS')">
         <x-slot:description>{{ __('Create courses one by one, or import courses and the student list from CSV files.') }}</x-slot:description>
-    </x-academy.page-header>
+    </x-lms.header>
 
     <div class="mx-auto max-w-7xl space-y-8 px-4 py-10 sm:px-6 lg:px-8">
         @include('admin.partials.flash')

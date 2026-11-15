@@ -223,8 +223,22 @@ it('renders every LMS screen in Arabic and English', function () {
         $this->actingAs($this->instructor)->withSession(['locale' => $locale]);
         $this->get(route('lms.home'))->assertOk();
         $this->get(route('lms.course', $this->course))->assertOk();
+        $this->get(route('lms.course.live', $this->course))->assertOk();
+        $this->get(route('lms.course.content', $this->course))->assertOk();
+        $this->get(route('lms.courses'))->assertOk();
+        $this->get(route('lms.live'))->assertOk();
         $this->get(route('lms.topic', [$this->course, $topic]))->assertOk();
         $this->get(route('lms.topics.edit', [$this->course, $topic]))->assertOk();
         $this->get(route('lms.topics.create', [$this->course, $lesson]))->assertOk();
     }
+});
+
+it('gives every role its own dashboard and keeps the content tab for teachers', function () {
+    foreach ([$this->student, $this->instructor, $this->admin] as $user) {
+        $this->actingAs($user)->get(route('lms.home'))->assertOk()->assertSee($this->course->code);
+    }
+    $this->actingAs($this->admin)->get(route('lms.admin.index'))->assertOk();
+    $this->actingAs($this->student)->get(route('lms.course.content', $this->course))->assertForbidden();
+    $this->actingAs($this->student)->get(route('lms.course.live', $this->course))->assertOk()->assertDontSee('name="meeting_url"', false);
+    $this->actingAs($this->instructor)->get(route('lms.course.live', $this->course))->assertSee('name="meeting_url"', false);
 });

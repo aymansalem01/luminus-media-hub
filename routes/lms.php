@@ -25,9 +25,14 @@ Route::middleware(['auth', 'verified'])->prefix('lms')->name('lms.')->group(func
     Route::post('/manage/courses/{course}/{kind}', [AdminController::class, 'addMember'])->name('admin.members.add');
     Route::delete('/manage/courses/{course}/{kind}/{user}', [AdminController::class, 'removeMember'])->name('admin.members.remove');
 
+    Route::get('/courses', [CourseController::class, 'courses'])->name('courses');
+    Route::get('/live', [CourseController::class, 'live'])->name('live');
+
     // Courses
     Route::prefix('courses/{course}')->group(function () {
         Route::get('/', [CourseController::class, 'show'])->name('course');
+        Route::get('/live', [CourseController::class, 'courseLive'])->name('course.live');
+        Route::get('/content', [CourseController::class, 'courseContent'])->name('course.content');
         Route::get('/topics/{topic}', [CourseController::class, 'topic'])->name('topic');
         Route::get('/topics/{topic}/file', [CourseController::class, 'download'])->name('topic.file');
         Route::get('/live/{session}/join', [CourseController::class, 'join'])->name('live.join');

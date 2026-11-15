@@ -2,13 +2,18 @@
 
 namespace App\Http\Controllers\Lms;
 
+use App\Enums\AccountType;
 use App\Http\Controllers\Controller;
 use App\Models\Lms\Course;
 use App\Models\Lms\Lesson;
 use App\Models\Lms\LiveSession;
+use App\Models\Lms\Program;
 use App\Models\Lms\Topic;
+use App\Models\User;
+use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Gate;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Validation\Rule;
@@ -31,27 +36,76 @@ class CourseController extends Controller
             return view('hub.lms');
         }
 
-        abort_unless($user->group() === 'school', 403, __('The LMS is for college students and staff.'));
+        $this->ensureCollegeAccount($request);
 
-        $courses = Course::query()->visibleTo($user)->with('program')->withCount('lessons')->orderBy('code')->get();
+        $courses = $this->myCourses($user);
+        $upcoming = $this->sessions($courses)->reject->hasEnded()->take(5);
+        $role = $user->isAdmin() ? 'admin' : ($user->isInstructor() ? 'instructor' : 'student');
 
-        return view('lms.dashboard', [
-            'courses' => $courses,
-            'upcoming' => LiveSession::query()
-                ->whereIn('course_id', $courses->pluck('id'))
-                ->where('starts_at', '>=', now()->subHours(3))
-                ->with('course')->orderBy('starts_at')->limit(6)->get()
-                ->reject->hasEnded(),
-        ]);
+        // Assignment and grade numbers arrive with the assignments part.
+        $stats = match ($role) {
+            'student' => [
+                [__('Enrolled Courses'), $courses->count(), 'courses'],
+                [__('Assignments Done'), '—', 'tasks'],
+                [__('Avg. Grade'), '—', 'trend'],
+                [__('Upcoming Sessions'), $upcoming->count(), 'live'],
+            ],
+            'instructor' => [
+                [__('LMS:Courses'), $courses->count(), 'courses'],
+                [__('Total Students'), DB::table('lms_enrollments')->whereIn('course_id', $courses->pluck('id'))->distinct()->count('user_id'), 'people'],
+                [__('Pending Grades'), '—', 'tasks'],
+                [__('Upcoming Sessions'), $upcoming->count(), 'live'],
+            ],
+            'admin' => [
+                [__('All Users'), User::whereIn('account_type', [AccountType::SchoolStudent->value, AccountType::Staff->value])->count(), 'people'],
+                [__('LMS:Courses'), $courses->count(), 'courses'],
+                [__('Programs'), Program::count(), 'program'],
+                [__('Upcoming Sessions'), $upcoming->count(), 'live'],
+            ],
+        };
+
+        return view('lms.dashboard', compact('courses', 'upcoming', 'role', 'stats'));
+    }
+
+    public function courses(Request $request): View
+    {
+        $this->ensureCollegeAccount($request);
+
+        return view('lms.courses', ['courses' => $this->myCourses($request->user())]);
+    }
+
+    public function live(Request $request): View
+    {
+        $this->ensureCollegeAccount($request);
+
+        return view('lms.live', ['sessions' => $this->sessions($this->myCourses($request->user()))]);
     }
 
     public function show(Course $course): View
+    {
+        return $this->coursePage($course, 'overview');
+    }
+
+    public function courseLive(Course $course): View
+    {
+        return $this->coursePage($course, 'live');
+    }
+
+    public function courseContent(Course $course): View
+    {
+        Gate::authorize('teach', $course);
+
+        return $this->coursePage($course, 'content');
+    }
+
+    private function coursePage(Course $course, string $tab): View
     {
         Gate::authorize('view', $course);
 
         return view('lms.course', [
             'course' => $course->load(['lessons.topics', 'liveSessions', 'instructors', 'program']),
             'canTeach' => Gate::allows('teach', $course),
+            'tab' => $tab,
         ]);
     }
 
@@ -135,7 +189,7 @@ class CourseController extends Controller
         $topic = $lesson->topics()->create($this->topicData($request) + ['position' => (int) $lesson->topics()->max('position') + 1]);
         $this->storeFile($request, $topic);
 
-        return redirect()->route('lms.course', $course)->with('success', __('Topic added.'));
+        return redirect()->route('lms.course.content', $course)->with('success', __('Topic added.'));
     }
 
     public function editTopic(Course $course, Topic $topic): View
@@ -165,7 +219,7 @@ class CourseController extends Controller
         $this->deleteFile($topic);
         $topic->delete();
 
-        return redirect()->route('lms.course', $course)->with('success', __('Topic deleted.'));
+        return redirect()->route('lms.course.content', $course)->with('success', __('Topic deleted.'));
     }
 
     // ── Instructor: live classes ─────────────────────────────────────────
@@ -200,6 +254,31 @@ class CourseController extends Controller
     }
 
     // ── helpers ──────────────────────────────────────────────────────────
+
+    private function ensureCollegeAccount(Request $request): void
+    {
+        abort_unless($request->user()->group() === 'school', 403, __('The LMS is for college students and staff.'));
+    }
+
+    /** @return Collection<int, Course> */
+    private function myCourses(User $user): Collection
+    {
+        return Course::query()->visibleTo($user)->with(['program', 'instructors'])->orderBy('code')->get();
+    }
+
+    /**
+     * Recent and coming live classes for a set of courses, soonest first.
+     *
+     * @param  Collection<int, Course>  $courses
+     * @return Collection<int, LiveSession>
+     */
+    private function sessions(Collection $courses): Collection
+    {
+        return LiveSession::query()
+            ->whereIn('course_id', $courses->pluck('id'))
+            ->where('starts_at', '>=', now()->subDays(14))
+            ->with('course')->orderBy('starts_at')->limit(50)->get();
+    }
 
     /** @return array<string, string> */
     private function titles(Request $request): array

@@ -1,9 +1,9 @@
-@extends('layouts.academy')
+@extends('layouts.lms')
 
 @section('title', $topic->translated('title'))
 
 @section('content')
-    <x-academy.page-header :title="$topic->translated('title')" :eyebrow="$topic->lesson->translated('title')" :back="route('lms.course', $course)" :back-label="$course->translated('title')">
+    <x-lms.header :title="$topic->translated('title')" :eyebrow="$topic->lesson->translated('title')" :back="route('lms.course', $course)" :back-label="$course->translated('title')">
         @if ($canTeach)
             <x-slot:actions>
                 <a href="{{ route('lms.topics.edit', [$course, $topic]) }}" class="scm-btn-ghost">{{ __('Edit') }}</a>
@@ -13,7 +13,7 @@
                 </form>
             </x-slot:actions>
         @endif
-    </x-academy.page-header>
+    </x-lms.header>
 
     <article class="mx-auto max-w-3xl px-4 py-10 sm:px-6 lg:px-8">
         @include('admin.partials.flash')

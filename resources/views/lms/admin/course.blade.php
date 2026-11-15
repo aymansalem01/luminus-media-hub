@@ -1,11 +1,11 @@
-@extends('layouts.academy')
+@extends('layouts.lms')
 
 @section('title', $course->code)
 
 @section('content')
-    <x-academy.page-header :title="$course->translated('title')" :eyebrow="$course->code" :back="route('lms.admin.index')" :back-label="__('Manage courses')">
+    <x-lms.header :title="$course->translated('title')" :eyebrow="$course->code" :back="route('lms.admin.index')" :back-label="__('Manage courses')">
         <x-slot:actions><a href="{{ route('lms.course', $course) }}" class="scm-btn-ghost">{{ __('Open course') }}</a></x-slot:actions>
-    </x-academy.page-header>
+    </x-lms.header>
 
     <div class="mx-auto grid max-w-7xl gap-8 px-4 py-10 sm:px-6 lg:grid-cols-2 lg:px-8">
         <div class="lg:col-span-2">@include('admin.partials.flash')</div>

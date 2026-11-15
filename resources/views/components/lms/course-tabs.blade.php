@@ -1,0 +1,35 @@
+@props(['course', 'canTeach' => false])
+
+@php
+    // [label, route name or null when the page is not built yet, route pattern]
+    $tabs = [
+        [__('Overview'), 'lms.course', 'lms.course'],
+        [__('Assignments'), null, null],
+        [__('Live Sessions'), 'lms.course.live', 'lms.course.live'],
+        [__('Rubrics'), null, null],
+        [__('Quizzes'), null, null],
+        [__('Discussions'), null, null],
+    ];
+    if ($canTeach) {
+        array_push($tabs,
+            [__('Content'), 'lms.course.content', ['lms.course.content', 'lms.topics.*']],
+            [__('Grading'), null, null],
+            [__('Progress'), null, null],
+            [__('Class Roster'), null, null],
+        );
+    }
+@endphp
+
+<nav class="-mb-8 mt-6 flex gap-1 overflow-x-auto pb-px text-sm" aria-label="{{ $course->translated('title') }}">
+    @foreach ($tabs as [$label, $route, $pattern])
+        @if ($route)
+            @php($active = request()->routeIs($pattern))
+            <a href="{{ route($route, $course) }}" @class(['whitespace-nowrap border-b-2 px-4 py-3 transition', 'border-signal font-medium text-ink dark:text-paper' => $active, 'border-transparent text-dust hover:text-ink dark:hover:text-paper' => ! $active]) @if ($active) aria-current="page" @endif>{{ $label }}</a>
+        @else
+            <span class="flex cursor-default items-center gap-2 whitespace-nowrap border-b-2 border-transparent px-4 py-3 text-dust/60">{{ $label }}<span class="rounded-full bg-paper-200 px-2 py-0.5 text-[10px] dark:bg-ink-700">{{ __('Soon') }}</span></span>
+        @endif
+    @endforeach
+    @can('administer', \App\Models\Lms\Course::class)
+        <a href="{{ route('lms.admin.course', $course) }}" class="whitespace-nowrap border-b-2 border-transparent px-4 py-3 text-dust transition hover:text-ink dark:hover:text-paper">{{ __('Course Admin') }}</a>
+    @endcan
+</nav>

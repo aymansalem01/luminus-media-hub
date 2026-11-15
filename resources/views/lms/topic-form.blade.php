@@ -1,9 +1,9 @@
-@extends('layouts.academy')
+@extends('layouts.lms')
 
 @section('title', $topic ? __('Edit topic') : __('New topic'))
 
 @section('content')
-    <x-academy.page-header :title="$topic ? __('Edit topic') : __('New topic')" :eyebrow="$lesson->translated('title')" :back="route('lms.course', $course)" :back-label="$course->translated('title')" />
+    <x-lms.header :title="$topic ? __('Edit topic') : __('New topic')" :eyebrow="$lesson->translated('title')" :back="route('lms.course.content', $course)" :back-label="$course->translated('title')" />
 
     <div class="mx-auto max-w-3xl px-4 py-10 sm:px-6 lg:px-8">
         <x-academy.panel>
