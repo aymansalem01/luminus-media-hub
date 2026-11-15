@@ -296,6 +296,7 @@ class AdminController extends Controller
     {
         $data = $request->validate([
             'code' => ['required', 'string', 'max:32', 'regex:/^[A-Za-z0-9][A-Za-z0-9._-]+$/', Rule::unique('lms_courses', 'code')->ignore($course?->id)],
+            'intake' => ['nullable', 'string', 'max:100'],
             'title_en' => ['required', 'string', 'max:255'],
             'title_ar' => ['required', 'string', 'max:255'],
             'description_en' => ['nullable', 'string', 'max:5000'],

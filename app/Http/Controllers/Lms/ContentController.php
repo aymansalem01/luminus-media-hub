@@ -6,6 +6,7 @@ use App\Http\Controllers\Controller;
 use App\Models\Lms\Course;
 use App\Models\Lms\Lesson;
 use App\Models\Lms\Topic;
+use App\Support\CourseDuplicator;
 use App\Support\CoursePackage;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -136,6 +137,30 @@ class ContentController extends Controller
         $report = $package->copy($from, $course);
 
         return back()->with('success', __('Copied :lessons lessons and :topics items.', ['lessons' => $report['lessons'], 'topics' => $report['topics']]));
+    }
+
+    /**
+     * A new course for a new intake, copied from this one. The copy starts
+     * as a draft with the same instructors and no students.
+     */
+    public function duplicate(Request $request, Course $course, CourseDuplicator $duplicator): RedirectResponse
+    {
+        Gate::authorize('teach', $course);
+
+        $data = $request->validate([
+            'code' => ['required', 'string', 'max:32', 'regex:/^[A-Za-z0-9][A-Za-z0-9._-]+$/', Rule::unique('lms_courses', 'code')],
+            'intake' => ['required', 'string', 'max:100'],
+            'title_ar' => ['required', 'string', 'max:255'],
+            'title_en' => ['required', 'string', 'max:255'],
+            'parts' => ['array'],
+            'parts.*' => [Rule::in(CourseDuplicator::PARTS)],
+        ]);
+        $data['code'] = Str::upper($data['code']);
+
+        $copy = $duplicator->duplicate($course, $data, $data['parts'] ?? []);
+
+        return redirect()->route('lms.course', $copy)
+            ->with('success', __('The course was copied for :intake. It is a draft: review it, then publish it.', ['intake' => $copy->intake]));
     }
 
     // ── Lessons (folders) ────────────────────────────────────────────────

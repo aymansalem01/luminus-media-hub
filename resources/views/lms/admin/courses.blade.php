@@ -70,7 +70,7 @@
                             <a href="{{ route('lms.admin.course', $course) }}" class="flex flex-wrap items-center gap-4 px-6 py-4 transition hover:bg-paper-100 dark:hover:bg-ink-700">
                                 <span class="scm-label w-24 text-signal" dir="ltr">{{ $course->code }}</span>
                                 <span class="min-w-0 flex-1">
-                                    <span class="block font-medium">{{ $course->translated('title') }}</span>
+                                    <span class="block font-medium">{{ $course->translated('title') }}@if ($course->intake) <span class="ms-2 rounded-full bg-signal/10 px-2 py-0.5 text-xs font-normal text-signal" dir="auto">{{ $course->intake }}</span>@endif</span>
                                     <span class="text-sm text-dust">{{ $course->program?->translated('name') }}</span>
                                 </span>
                                 <span class="text-sm text-dust">{{ __(':s students · :i instructors', ['s' => $course->students_count, 'i' => $course->instructors_count]) }}</span>

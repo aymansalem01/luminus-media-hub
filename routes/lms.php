@@ -94,6 +94,7 @@ Route::middleware(['auth', 'verified'])->prefix('lms')->name('lms.')->group(func
 
         // Instructors and admins only (policy "teach")
         Route::get('/admin', [ContentController::class, 'admin'])->name('course.admin');
+        Route::post('/admin/duplicate', [ContentController::class, 'duplicate'])->name('course.duplicate');
         Route::get('/content/export', [ContentController::class, 'export'])->name('content.export');
         Route::post('/content/import', [ContentController::class, 'import'])->name('content.import');
         Route::post('/content/copy', [ContentController::class, 'copy'])->name('content.copy');

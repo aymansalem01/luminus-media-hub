@@ -15,6 +15,42 @@
             </div>
         @endif
 
+        {{-- New intake: copy the whole course under a new name --}}
+        <section>
+            <h2 class="scm-label text-dust">{{ __('New intake') }}</h2>
+            <p class="mt-2 max-w-3xl text-sm text-dust">{{ __('Copy this course for a new intake instead of building it again. The copy gets the teaching material and the same instructors. Students, submissions, grades, live classes and due dates are not copied.') }}</p>
+
+            <form method="POST" action="{{ route('lms.course.duplicate', $course) }}" class="mt-5 rounded-2xl bg-paper-50 p-5 ring-1 ring-paper-200 dark:bg-ink-800 dark:ring-ink-700">
+                @csrf
+                <div class="grid gap-5 sm:grid-cols-2 lg:grid-cols-4">
+                    <x-academy.field name="intake" :label="__('Intake name')" dir="auto" required maxlength="100" :placeholder="__('e.g. Fall 2026')" />
+                    <x-academy.field name="code" :label="__('New course code')" :value="$course->code.'-'" dir="ltr" required maxlength="32" :hint="__('Must be different from every other course.')" />
+                    <x-academy.field name="title_ar" :label="__('Title in Arabic')" :value="$course->title_ar" dir="rtl" required maxlength="255" />
+                    <x-academy.field name="title_en" :label="__('Title in English')" :value="$course->title_en" dir="ltr" required maxlength="255" />
+                </div>
+
+                <fieldset class="mt-5">
+                    <legend class="text-sm font-medium">{{ __('What to copy') }}</legend>
+                    <div class="mt-2 flex flex-wrap gap-x-6 gap-y-2 text-sm">
+                        @foreach ([
+                            'lessons' => __('Lessons and their content'),
+                            'rubrics' => __('Rubrics'),
+                            'assignments' => __('Assignments'),
+                            'quizzes' => __('Quizzes'),
+                            'grades' => __('Grade items and weights'),
+                        ] as $part => $label)
+                            <label class="flex items-center gap-2">
+                                <input type="checkbox" name="parts[]" value="{{ $part }}" class="size-4 rounded accent-signal" @checked(in_array($part, old('parts', \App\Support\CourseDuplicator::PARTS), true))>
+                                {{ $label }}
+                            </label>
+                        @endforeach
+                    </div>
+                </fieldset>
+
+                <button type="submit" class="scm-btn-primary mt-5" onclick="return confirm(@js(__('Create a new course for this intake from this one?')))">{{ __('Copy course for new intake') }}</button>
+            </form>
+        </section>
+
         {{-- Course structure: export, import, copy --}}
         <section>
             <h2 class="scm-label text-dust">{{ __('Course Structure') }}</h2>

@@ -27,7 +27,7 @@ class Course extends Model
 
     protected $table = 'lms_courses';
 
-    protected $fillable = ['program_id', 'code', 'title_en', 'title_ar', 'description_en', 'description_ar', 'status'];
+    protected $fillable = ['program_id', 'code', 'intake', 'title_en', 'title_ar', 'description_en', 'description_ar', 'status'];
 
     public function isPublished(): bool
     {
