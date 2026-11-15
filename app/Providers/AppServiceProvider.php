@@ -2,7 +2,9 @@
 
 namespace App\Providers;
 
+use App\Models\Lms\Course as LmsCourse;
 use App\Models\User;
+use App\Policies\LmsCoursePolicy;
 use Carbon\CarbonImmutable;
 use Illuminate\Support\Facades\Date;
 use Illuminate\Support\Facades\DB;
@@ -26,6 +28,8 @@ class AppServiceProvider extends ServiceProvider
     public function boot(): void
     {
         $this->configureDefaults();
+
+        Gate::policy(LmsCourse::class, LmsCoursePolicy::class);
 
         // Account management is for administrators only.
         Gate::define('manage-users', fn (User $user): bool => $user->isAdmin() && $user->is_active);

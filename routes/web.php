@@ -19,9 +19,6 @@ Route::get('/', fn () => view('hub.home', [
 Route::get('/media/landing/{file}', [LandingController::class, 'media'])
     ->where('file', '[A-Za-z0-9]{40}\.(jpg|jpeg|png|webp)')->name('landing.media');
 
-// School LMS entry. The LMS itself is built in a later step.
-Route::view('/lms', 'hub.lms')->name('lms.home');
-
 // Tools: the third main section (ATHEER, the Film Simulation, future apps).
 Route::get('/tools', fn () => view('hub.tools', ['tools' => Tool::query()->active()->get()]))->name('tools.index');
 
@@ -47,3 +44,4 @@ Route::middleware(['auth', 'verified'])->group(function () {
 require __DIR__.'/settings.php';
 require __DIR__.'/academy.php';
 require __DIR__.'/admin.php';
+require __DIR__.'/lms.php';
