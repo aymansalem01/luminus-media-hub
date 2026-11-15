@@ -123,7 +123,7 @@ describe('content', function () {
     });
 
     it('lets an instructor write a page, with formatting but never raw HTML', function () {
-        ($this->add)(['kind' => 'page', 'title_en' => 'Framing', 'body_en' => "# Rule of thirds\n\n**Bold** text <script>alert(1)</script> [x](javascript:alert(1))"])->assertSessionHasNoErrors();
+        ($this->add)(['kind' => 'page', 'title' => 'Framing', 'body' => "# Rule of thirds\n\n**Bold** text <script>alert(1)</script> [x](javascript:alert(1))"])->assertSessionHasNoErrors();
 
         $topic = ($this->latest)();
         expect($topic->type)->toBe('page')->and($topic->title_ar)->toBe('Framing');
@@ -134,13 +134,13 @@ describe('content', function () {
     });
 
     it('uploads PDFs, videos and images that open in the page, and keeps other files as downloads', function () {
-        ($this->add)(['kind' => 'upload', 'title_en' => 'Notes', 'file' => UploadedFile::fake()->create('notes.pdf', 100, 'application/pdf')])->assertSessionHasNoErrors();
+        ($this->add)(['kind' => 'upload', 'title' => 'Notes', 'file' => UploadedFile::fake()->create('notes.pdf', 100, 'application/pdf')])->assertSessionHasNoErrors();
         $pdf = ($this->latest)();
-        ($this->add)(['kind' => 'upload', 'title_en' => 'Still', 'file' => UploadedFile::fake()->image('still.jpg')])->assertSessionHasNoErrors();
+        ($this->add)(['kind' => 'upload', 'title' => 'Still', 'file' => UploadedFile::fake()->image('still.jpg')])->assertSessionHasNoErrors();
         $image = ($this->latest)();
-        ($this->add)(['kind' => 'upload', 'title_en' => 'Clip', 'file' => UploadedFile::fake()->create('clip.mp4', 500, 'video/mp4')])->assertSessionHasNoErrors();
+        ($this->add)(['kind' => 'upload', 'title' => 'Clip', 'file' => UploadedFile::fake()->create('clip.mp4', 500, 'video/mp4')])->assertSessionHasNoErrors();
         $video = ($this->latest)();
-        ($this->add)(['kind' => 'upload', 'title_en' => 'Pack', 'file' => UploadedFile::fake()->create('pack.zip', 50, 'application/zip')])->assertSessionHasNoErrors();
+        ($this->add)(['kind' => 'upload', 'title' => 'Pack', 'file' => UploadedFile::fake()->create('pack.zip', 50, 'application/zip')])->assertSessionHasNoErrors();
         $zip = ($this->latest)();
 
         expect($image->type)->toBe('image')->and($image->canShowInline())->toBeTrue()->and($zip->canShowInline())->toBeFalse();
@@ -152,20 +152,20 @@ describe('content', function () {
         expect($this->get(route('lms.topic.file', [$this->course, $zip]))->assertOk()->headers->get('Content-Disposition'))->toContain('attachment');
         expect($this->get(route('lms.topic.file', [$this->course, $image, 'download' => 1]))->headers->get('Content-Disposition'))->toContain('attachment');
 
-        ($this->add)(['kind' => 'upload', 'title_en' => 'Bad', 'file' => UploadedFile::fake()->create('run.php', 10, 'application/x-php')])->assertSessionHasErrors('file');
-        ($this->add)(['kind' => 'upload', 'title_en' => 'Bad', 'file' => UploadedFile::fake()->create('page.svg', 10, 'image/svg+xml')])->assertSessionHasErrors('file');
+        ($this->add)(['kind' => 'upload', 'title' => 'Bad', 'file' => UploadedFile::fake()->create('run.php', 10, 'application/x-php')])->assertSessionHasErrors('file');
+        ($this->add)(['kind' => 'upload', 'title' => 'Bad', 'file' => UploadedFile::fake()->create('page.svg', 10, 'image/svg+xml')])->assertSessionHasErrors('file');
     });
 
     it('plays YouTube and Vimeo links in the page and refuses unsafe links', function () {
-        ($this->add)(['kind' => 'link', 'title_en' => 'Lesson video', 'url' => 'https://www.youtube.com/watch?v=dQw4w9WgXcQ'])->assertSessionHasNoErrors();
+        ($this->add)(['kind' => 'link', 'title' => 'Lesson video', 'url' => 'https://www.youtube.com/watch?v=dQw4w9WgXcQ'])->assertSessionHasNoErrors();
         $video = ($this->latest)();
         expect($video->type)->toBe('video')->and($video->embedUrl())->toBe('https://www.youtube-nocookie.com/embed/dQw4w9WgXcQ');
 
-        ($this->add)(['kind' => 'link', 'title_en' => 'Reading', 'url' => 'https://example.com/article'])->assertSessionHasNoErrors();
+        ($this->add)(['kind' => 'link', 'title' => 'Reading', 'url' => 'https://example.com/article'])->assertSessionHasNoErrors();
         expect(($this->latest)()->type)->toBe('link');
 
-        ($this->add)(['kind' => 'link', 'title_en' => 'Bad', 'url' => 'javascript:alert(1)'])->assertSessionHasErrors('url');
-        ($this->add)(['kind' => 'link', 'title_en' => 'Bad', 'url' => 'http://insecure.example.com'])->assertSessionHasErrors('url');
+        ($this->add)(['kind' => 'link', 'title' => 'Bad', 'url' => 'javascript:alert(1)'])->assertSessionHasErrors('url');
+        ($this->add)(['kind' => 'link', 'title' => 'Bad', 'url' => 'http://insecure.example.com'])->assertSessionHasErrors('url');
 
         $this->actingAs($this->student)->get(route('lms.topic', [$this->course, $video]))->assertSee('youtube-nocookie.com/embed/dQw4w9WgXcQ');
     });
@@ -176,16 +176,16 @@ describe('content', function () {
         imagepng($image);
         $png = 'data:image/png;base64,'.base64_encode(ob_get_clean());
 
-        ($this->add)(['kind' => 'drawing', 'title_ar' => 'مخطط اللقطة', 'drawing' => $png])->assertSessionHasNoErrors();
+        ($this->add)(['kind' => 'drawing', 'title' => 'مخطط اللقطة', 'drawing' => $png])->assertSessionHasNoErrors();
         $drawing = ($this->latest)();
         expect($drawing->type)->toBe('drawing')->and($drawing->file_mime)->toBe('image/png')->and($drawing->title_en)->toBe('مخطط اللقطة');
         Storage::disk('local')->assertExists($drawing->file_path);
 
-        ($this->add)(['kind' => 'drawing', 'title_en' => 'Bad', 'drawing' => 'data:image/png;base64,'.base64_encode('<?php echo 1;')])->assertSessionHasErrors('drawing');
-        ($this->add)(['kind' => 'drawing', 'title_en' => 'Bad', 'drawing' => 'data:text/html;base64,'.base64_encode('<script>')])->assertSessionHasErrors('drawing');
+        ($this->add)(['kind' => 'drawing', 'title' => 'Bad', 'drawing' => 'data:image/png;base64,'.base64_encode('<?php echo 1;')])->assertSessionHasErrors('drawing');
+        ($this->add)(['kind' => 'drawing', 'title' => 'Bad', 'drawing' => 'data:text/html;base64,'.base64_encode('<script>')])->assertSessionHasErrors('drawing');
 
         // Editing the title without redrawing keeps the saved picture.
-        $this->put(route('lms.topics.update', [$this->course, $drawing]), ['title_en' => 'Shot plan'])->assertSessionHasNoErrors();
+        $this->put(route('lms.topics.update', [$this->course, $drawing]), ['title' => 'Shot plan'])->assertSessionHasNoErrors();
         expect($drawing->fresh()->file_path)->toBe($drawing->file_path)->and($drawing->fresh()->title_en)->toBe('Shot plan');
         $this->get(route('lms.topics.edit', [$this->course, $drawing]))->assertOk()->assertSee('draw-canvas');
     });
@@ -207,14 +207,14 @@ describe('content', function () {
         $topic = $this->lesson->topics()->create(['title_en' => 'T', 'title_ar' => 'م']);
 
         $this->actingAs($this->student);
-        $this->post(route('lms.lessons.store', $this->course), ['title_en' => 'X'])->assertForbidden();
-        $this->put(route('lms.lessons.update', [$this->course, $this->lesson]), ['title_en' => 'X'])->assertForbidden();
+        $this->post(route('lms.lessons.store', $this->course), ['title' => 'X'])->assertForbidden();
+        $this->put(route('lms.lessons.update', [$this->course, $this->lesson]), ['title' => 'X'])->assertForbidden();
         $this->post(route('lms.lessons.move', [$this->course, $this->lesson]), ['direction' => 'up'])->assertForbidden();
         $this->delete(route('lms.lessons.destroy', [$this->course, $this->lesson]))->assertForbidden();
         $this->get(route('lms.topics.create', [$this->course, $this->lesson]))->assertForbidden();
-        $this->post(route('lms.topics.store', [$this->course, $this->lesson]), ['kind' => 'page', 'title_en' => 'X'])->assertForbidden();
+        $this->post(route('lms.topics.store', [$this->course, $this->lesson]), ['kind' => 'page', 'title' => 'X'])->assertForbidden();
         $this->get(route('lms.topics.edit', [$this->course, $topic]))->assertForbidden();
-        $this->put(route('lms.topics.update', [$this->course, $topic]), ['title_en' => 'X'])->assertForbidden();
+        $this->put(route('lms.topics.update', [$this->course, $topic]), ['title' => 'X'])->assertForbidden();
         $this->delete(route('lms.topics.destroy', [$this->course, $topic]))->assertForbidden();
 
         expect($topic->fresh()->title_en)->toBe('T');

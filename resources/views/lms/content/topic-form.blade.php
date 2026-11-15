@@ -27,10 +27,7 @@
             @if ($topic) @method('PUT') @endif
             <input type="hidden" name="kind" value="{{ $kind }}">
 
-            <div class="grid gap-5 sm:grid-cols-2">
-                <x-academy.field name="title_ar" :label="__('Title in Arabic')" :value="$topic?->title_ar" dir="rtl" maxlength="255" />
-                <x-academy.field name="title_en" :label="__('Title in English')" :value="$topic?->title_en" dir="ltr" maxlength="255" :hint="__('One title is enough. The other language uses it too.')" />
-            </div>
+            <x-academy.field name="title" :label="__('Title')" :value="$topic?->translated('title')" dir="auto" required maxlength="255" />
 
             @if ($kind === 'upload')
                 <x-academy.field name="file" type="file" :label="__('File')" accept=".pdf,.doc,.docx,.ppt,.pptx,.xls,.xlsx,.txt,.zip,.jpg,.jpeg,.png,.webp,.gif,.mp3,.wav,.m4a,.mp4,.mov,.webm"
@@ -57,12 +54,10 @@
             @endif
 
             @if ($kind === 'page')
-                <x-academy.field name="body_ar" type="textarea" rows="12" :label="__('Text in Arabic')" :value="$topic?->body_ar" dir="rtl" />
-                <x-academy.field name="body_en" type="textarea" rows="12" :label="__('Text in English')" :value="$topic?->body_en" dir="ltr" />
+                <x-academy.field name="body" type="textarea" rows="16" :label="__('Text')" :value="$topic?->translated('body')" dir="auto" />
                 <p class="text-xs text-dust" dir="ltr"># Heading &nbsp; **bold** &nbsp; *italic* &nbsp; - list item &nbsp; [link text](https://…)</p>
             @elseif ($kind !== 'drawing')
-                <x-academy.field name="body_ar" type="textarea" rows="3" :label="__('Note in Arabic (optional)')" :value="$topic?->body_ar" dir="rtl" />
-                <x-academy.field name="body_en" type="textarea" rows="3" :label="__('Note in English (optional)')" :value="$topic?->body_en" dir="ltr" />
+                <x-academy.field name="body" type="textarea" rows="3" :label="__('Note (optional)')" :value="$topic?->translated('body')" dir="auto" />
             @endif
 
             <button type="submit" class="scm-btn-primary !px-8 !py-3">{{ __('Save') }}</button>

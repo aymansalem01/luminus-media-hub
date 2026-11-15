@@ -219,16 +219,15 @@ class ContentController extends Controller
         $titles = $this->titles($request);
 
         if ($kind === 'page') {
-            $data = $request->validate(['body_ar' => ['nullable', 'string', 'max:100000'], 'body_en' => ['nullable', 'string', 'max:100000']]);
-            $topic->fill($titles + $data + ['type' => 'page'])->save();
+            $topic->fill($titles + $this->body($request, 100000) + ['type' => 'page'])->save();
 
             return null;
         }
 
         if ($kind === 'link') {
             // https only, so a link can never be a script.
-            $data = $request->validate(['url' => ['required', 'url:https', 'max:500'], 'body_ar' => ['nullable', 'string', 'max:5000'], 'body_en' => ['nullable', 'string', 'max:5000']]);
-            $topic->fill($titles + ['video_url' => $data['url'], 'body_ar' => $data['body_ar'] ?? null, 'body_en' => $data['body_en'] ?? null]);
+            $data = $request->validate(['url' => ['required', 'url:https', 'max:500']]);
+            $topic->fill($titles + $this->body($request, 5000) + ['video_url' => $data['url']]);
             $topic->type = $topic->embedUrl() || preg_match('~\.(mp4|webm|mov)(\?|$)~i', $data['url']) ? 'video' : 'link';
             $topic->save();
 
@@ -236,11 +235,8 @@ class ContentController extends Controller
         }
 
         if ($kind === 'upload') {
-            $data = $request->validate([
-                'file' => array_merge([$creating ? 'required' : 'nullable'], self::UPLOAD_RULES),
-                'body_ar' => ['nullable', 'string', 'max:5000'], 'body_en' => ['nullable', 'string', 'max:5000'],
-            ]);
-            $topic->fill($titles + ['body_ar' => $data['body_ar'] ?? null, 'body_en' => $data['body_en'] ?? null]);
+            $request->validate(['file' => array_merge([$creating ? 'required' : 'nullable'], self::UPLOAD_RULES)]);
+            $topic->fill($titles + $this->body($request, 5000));
 
             if ($file = $request->file('file')) {
                 $this->deleteFile($topic);
@@ -295,18 +291,29 @@ class ContentController extends Controller
         return $binary;
     }
 
-    /** One title is enough: the other language falls back to it. */
+    /**
+     * Lesson content has one title, written in whatever language the instructor
+     * teaches in. It is stored in both language columns.
+     *
+     * @return array{title_ar: string, title_en: string}
+     */
     private function titles(Request $request): array
     {
-        $data = $request->validate([
-            'title_ar' => ['nullable', 'required_without:title_en', 'string', 'max:255'],
-            'title_en' => ['nullable', 'required_without:title_ar', 'string', 'max:255'],
-        ]);
+        $title = $request->validate(['title' => ['required', 'string', 'max:255']])['title'];
 
-        return [
-            'title_ar' => filled($data['title_ar'] ?? null) ? $data['title_ar'] : $data['title_en'],
-            'title_en' => filled($data['title_en'] ?? null) ? $data['title_en'] : $data['title_ar'],
-        ];
+        return ['title_ar' => $title, 'title_en' => $title];
+    }
+
+    /**
+     * The single text box, stored the same way.
+     *
+     * @return array{body_ar: string|null, body_en: string|null}
+     */
+    private function body(Request $request, int $max): array
+    {
+        $body = $request->validate(['body' => ['nullable', 'string', 'max:'.$max]])['body'] ?? null;
+
+        return ['body_ar' => $body, 'body_en' => $body];
     }
 
     private function kindOf(Topic $topic): string

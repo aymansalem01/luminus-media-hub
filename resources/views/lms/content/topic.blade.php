@@ -9,7 +9,7 @@
         <div class="flex flex-wrap items-start justify-between gap-3">
             <div class="min-w-0">
                 <a href="{{ route('lms.lesson', [$course, $topic->lesson]) }}" class="scm-label text-dust hover:text-signal">{{ $topic->lesson->translated('title') }}</a>
-                <h2 class="mt-1 font-display text-2xl font-bold" dir="{{ $topic->translatedDirection('title') }}">{{ $topic->translated('title') }}</h2>
+                <h2 class="mt-1 font-display text-2xl font-bold" dir="auto">{{ $topic->translated('title') }}</h2>
             </div>
             @if ($canTeach)
                 <div class="flex items-center gap-2">
@@ -47,7 +47,7 @@
             @endif
 
             @if (filled($topic->translated('body')))
-                <div class="lms-prose max-w-none text-lg leading-loose" dir="{{ $topic->translatedDirection('body') }}">{!! $topic->bodyHtml() !!}</div>
+                <div class="lms-prose max-w-none text-lg leading-loose" dir="auto">{!! $topic->bodyHtml() !!}</div>
             @endif
 
             @if ($fileUrl)

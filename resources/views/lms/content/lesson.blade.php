@@ -16,7 +16,7 @@
 @section('content')
     <x-lms.content-shell :course="$course" :can-teach="$canTeach" :active-lesson="$activeLesson">
         <div class="flex flex-wrap items-start justify-between gap-3">
-            <h2 class="flex items-center gap-3 font-display text-2xl font-bold" dir="{{ $lesson->translatedDirection('title') }}">
+            <h2 class="flex items-center gap-3 font-display text-2xl font-bold" dir="auto">
                 <svg class="size-7 shrink-0 text-signal" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round" aria-hidden="true"><path d="M3 19V6h6l2 2h9v3M3 19l3-8h16l-3 8z"/></svg>
                 {{ $lesson->translated('title') }}
             </h2>
@@ -54,7 +54,7 @@
             @forelse ($lesson->topics as $topic)
                 <li class="flex items-center gap-3 px-5 py-3">
                     <a href="{{ route('lms.topic', [$course, $topic]) }}" class="min-w-0 flex-1 hover:text-signal">
-                        <span class="block truncate font-medium" dir="{{ $topic->translatedDirection('title') }}">{{ $topic->translated('title') }}</span>
+                        <span class="block truncate font-medium" dir="auto">{{ $topic->translated('title') }}</span>
                         <span class="scm-label text-dust">{{ $typeNames[$topic->type] ?? $topic->type }}</span>
                     </a>
                     @if ($canTeach)
@@ -75,10 +75,9 @@
         @if ($canTeach)
             <details class="mt-6 rounded-2xl bg-paper-50 ring-1 ring-paper-200 dark:bg-ink-800 dark:ring-ink-700">
                 <summary class="cursor-pointer list-none px-5 py-3 text-sm text-dust">{{ __('Rename lesson') }}</summary>
-                <form method="POST" action="{{ route('lms.lessons.update', [$course, $lesson]) }}" class="grid gap-4 border-t border-paper-200 p-5 dark:border-ink-700 sm:grid-cols-[1fr_1fr_auto] sm:items-end">
+                <form method="POST" action="{{ route('lms.lessons.update', [$course, $lesson]) }}" class="grid gap-4 border-t border-paper-200 p-5 dark:border-ink-700 sm:grid-cols-[1fr_auto] sm:items-end">
                     @csrf @method('PUT')
-                    <x-academy.field name="title_ar" :label="__('Title in Arabic')" :value="$lesson->title_ar" dir="rtl" maxlength="255" />
-                    <x-academy.field name="title_en" :label="__('Title in English')" :value="$lesson->title_en" dir="ltr" maxlength="255" />
+                    <x-academy.field name="title" :label="__('Lesson name')" :value="$lesson->translated('title')" dir="auto" required maxlength="255" />
                     <button type="submit" class="scm-btn-primary">{{ __('Save') }}</button>
                 </form>
             </details>

@@ -34,7 +34,7 @@
                         <summary @class([$row, 'cursor-pointer list-none', 'bg-signal/10 font-medium' => $isOpen && ! $activeTopic, 'hover:bg-paper-100 dark:hover:bg-ink-700' => ! ($isOpen && ! $activeTopic)])>
                             <svg class="size-3 shrink-0 text-dust transition group-open/lesson:rotate-90 rtl:-scale-x-100 rtl:group-open/lesson:rotate-90" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg>
                             <svg class="size-4 shrink-0 text-signal" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linejoin="round" aria-hidden="true"><path d="{{ $icons['folder'] }}"/></svg>
-                            <a href="{{ route('lms.lesson', [$course, $lesson]) }}" class="min-w-0 flex-1 truncate hover:text-signal" dir="{{ $lesson->translatedDirection('title') }}">{{ $lesson->translated('title') }}</a>
+                            <a href="{{ route('lms.lesson', [$course, $lesson]) }}" class="min-w-0 flex-1 truncate hover:text-signal" dir="auto">{{ $lesson->translated('title') }}</a>
                             <span class="scm-label text-dust" dir="ltr">{{ $lesson->topics->count() }}</span>
                         </summary>
                         <ul class="ms-5 space-y-0.5 border-s border-paper-200 ps-2 dark:border-ink-700">
@@ -43,7 +43,7 @@
                                 <li>
                                     <a href="{{ route('lms.topic', [$course, $topic]) }}" @class([$row, 'bg-signal/10 font-medium text-signal' => $isActive, 'text-dust hover:bg-paper-100 hover:text-ink dark:hover:bg-ink-700 dark:hover:text-paper' => ! $isActive]) @if ($isActive) aria-current="page" @endif>
                                         <svg class="size-4 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="{{ $icons[$topic->type] ?? $icons['file'] }}"/></svg>
-                                        <span class="truncate" dir="{{ $topic->translatedDirection('title') }}">{{ $topic->translated('title') }}</span>
+                                        <span class="truncate" dir="auto">{{ $topic->translated('title') }}</span>
                                     </a>
                                 </li>
                             @empty
@@ -61,8 +61,7 @@
                     <summary class="{{ $row }} cursor-pointer list-none text-signal hover:bg-signal/10">+ {{ __('New Lesson') }}</summary>
                     <form method="POST" action="{{ route('lms.lessons.store', $course) }}" class="space-y-2 p-2">
                         @csrf
-                        <input type="text" name="title_ar" dir="rtl" maxlength="255" placeholder="{{ __('Title in Arabic') }}" class="block w-full rounded-lg border-0 bg-white px-3 py-2 text-sm text-ink ring-1 ring-paper-300 focus:outline-none focus:ring-2 focus:ring-signal dark:bg-ink-900 dark:text-paper dark:ring-ink-600">
-                        <input type="text" name="title_en" dir="ltr" maxlength="255" placeholder="{{ __('Title in English') }}" class="block w-full rounded-lg border-0 bg-white px-3 py-2 text-sm text-ink ring-1 ring-paper-300 focus:outline-none focus:ring-2 focus:ring-signal dark:bg-ink-900 dark:text-paper dark:ring-ink-600">
+                        <input type="text" name="title" dir="auto" required maxlength="255" placeholder="{{ __('Lesson name') }}" aria-label="{{ __('Lesson name') }}" class="block w-full rounded-lg border-0 bg-white px-3 py-2 text-sm text-ink ring-1 ring-paper-300 focus:outline-none focus:ring-2 focus:ring-signal dark:bg-ink-900 dark:text-paper dark:ring-ink-600">
                         <button type="submit" class="scm-btn-primary w-full !py-2 text-sm">{{ __('Add') }}</button>
                     </form>
                 </details>
@@ -73,7 +72,7 @@
     {{-- ── The open folder or item ── --}}
     <section class="min-w-0">
         @include('admin.partials.flash')
-        @error('title_ar') <p role="alert" class="mb-4 rounded-2xl bg-signal/10 px-5 py-3 text-sm text-signal-600">{{ $message }}</p> @enderror
+        @error('title') <p role="alert" class="mb-4 rounded-2xl bg-signal/10 px-5 py-3 text-sm text-signal-600">{{ $message }}</p> @enderror
         {{ $slot }}
     </section>
 </div>
