@@ -42,7 +42,7 @@
             ['lms.admin.programs', __('Programs'), 'program', 'lms.admin.programs*'],
             ['lms.admin.index', __('Courses and imports'), 'page', ['lms.admin.index', 'lms.admin.course']],
             ['lms.grading.queue', __('Grading Queue'), 'tasks', 'lms.grading.queue'],
-            ['lms.courses', __('LMS:Courses'), 'courses', ['lms.courses', 'lms.course', 'lms.course.*', 'lms.topic*', 'lms.topics.*', 'lms.assignment*', 'lms.rubrics*', 'lms.grading', 'lms.grades']],
+            ['lms.courses', __('LMS:Courses'), 'courses', ['lms.courses', 'lms.course', 'lms.course.*', 'lms.topic*', 'lms.topics.*', 'lms.assignment*', 'lms.quiz*', 'lms.rubrics*', 'lms.grading', 'lms.grades']],
             ['lms.live', __('Live Sessions'), 'live', 'lms.live'],
             [null, __('Analytics'), 'chart', null],
             ['admin.landing.edit', __('Content Editor'), 'page', 'admin.landing.*'],

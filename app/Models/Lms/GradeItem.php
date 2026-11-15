@@ -19,6 +19,8 @@ class GradeItem extends Model
 
     public const TYPE_ASSIGNMENT = 'assignment';
 
+    public const TYPE_QUIZ = 'quiz';
+
     protected $table = 'lms_grade_items';
 
     protected $fillable = ['course_id', 'name', 'max_score', 'weight_percent', 'linked_type', 'position'];

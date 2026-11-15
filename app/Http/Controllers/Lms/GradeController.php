@@ -148,7 +148,7 @@ class GradeController extends Controller
         abort_unless($item->course_id === $course->id, 404);
 
         if ($item->linked_type !== GradeItem::TYPE_MANUAL) {
-            return back()->withErrors(['items' => __('This item belongs to an assignment. Delete the assignment to remove it.')]);
+            return back()->withErrors(['items' => __('This item belongs to an assignment or a quiz. Delete that to remove it.')]);
         }
         $item->delete();
 

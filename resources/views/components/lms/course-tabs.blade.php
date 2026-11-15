@@ -6,7 +6,7 @@
         [__('Overview'), 'lms.course', 'lms.course'],
         [__('Assignments'), 'lms.assignments', ['lms.assignments', 'lms.assignments.*', 'lms.assignment']],
         [__('Live Sessions'), 'lms.course.live', 'lms.course.live'],
-        [__('Quizzes'), null, null],
+        [__('Quizzes'), 'lms.quizzes', ['lms.quizzes', 'lms.quizzes.*', 'lms.quiz']],
         [__('Discussions'), null, null],
     ];
     if (! $canTeach) {

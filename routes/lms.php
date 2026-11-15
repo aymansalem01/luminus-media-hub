@@ -4,6 +4,7 @@ use App\Http\Controllers\Lms\AdminController;
 use App\Http\Controllers\Lms\AssignmentController;
 use App\Http\Controllers\Lms\CourseController;
 use App\Http\Controllers\Lms\GradeController;
+use App\Http\Controllers\Lms\QuizController;
 use Illuminate\Support\Facades\Route;
 
 /*
@@ -56,6 +57,24 @@ Route::middleware(['auth', 'verified'])->prefix('lms')->name('lms.')->group(func
         Route::get('/assignments/{assignment}/submissions/{submission}/file', [AssignmentController::class, 'file'])->name('assignments.file');
         Route::get('/assignments/{assignment}/submissions/{submission}/grade', [AssignmentController::class, 'grade'])->name('assignments.grade');
         Route::post('/assignments/{assignment}/submissions/{submission}/grade', [AssignmentController::class, 'saveGrade'])->name('assignments.grade.save');
+
+        // Quizzes
+        Route::get('/quizzes', [QuizController::class, 'index'])->name('quizzes');
+        Route::get('/quizzes/new', [QuizController::class, 'create'])->name('quizzes.create');
+        Route::post('/quizzes', [QuizController::class, 'store'])->name('quizzes.store');
+        Route::get('/quizzes/{quiz}', [QuizController::class, 'show'])->name('quiz');
+        Route::get('/quizzes/{quiz}/edit', [QuizController::class, 'edit'])->name('quizzes.edit');
+        Route::put('/quizzes/{quiz}', [QuizController::class, 'update'])->name('quizzes.update');
+        Route::delete('/quizzes/{quiz}', [QuizController::class, 'destroy'])->name('quizzes.destroy');
+        Route::post('/quizzes/{quiz}/questions', [QuizController::class, 'storeQuestion'])->name('quizzes.questions.store');
+        Route::delete('/quizzes/{quiz}/questions/{question}', [QuizController::class, 'destroyQuestion'])->name('quizzes.questions.destroy');
+        Route::get('/quizzes/{quiz}/results', [QuizController::class, 'results'])->name('quizzes.results');
+        Route::post('/quizzes/{quiz}/release', [QuizController::class, 'release'])->name('quizzes.release');
+        Route::post('/quizzes/{quiz}/start', [QuizController::class, 'start'])->middleware('throttle:20,1')->name('quizzes.start');
+        Route::get('/quizzes/{quiz}/attempts/{attempt}/take', [QuizController::class, 'take'])->name('quizzes.take');
+        Route::post('/quizzes/{quiz}/attempts/{attempt}/submit', [QuizController::class, 'submit'])->name('quizzes.submit');
+        Route::get('/quizzes/{quiz}/attempts/{attempt}', [QuizController::class, 'attempt'])->name('quizzes.attempt');
+        Route::post('/quizzes/{quiz}/attempts/{attempt}/mark', [QuizController::class, 'mark'])->name('quizzes.mark');
 
         // Rubrics, gradebook, my grades
         Route::get('/rubrics', [GradeController::class, 'rubrics'])->name('rubrics');

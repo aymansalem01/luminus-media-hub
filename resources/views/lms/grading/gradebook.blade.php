@@ -50,7 +50,7 @@
                                         {{ $item->name }}
                                     @endif
                                 </td>
-                                <td class="px-4 py-2 text-dust">{{ $manual ? __('Manual') : __('Assignment') }}</td>
+                                <td class="px-4 py-2 text-dust">{{ ['manual' => __('Manual'), 'assignment' => __('Assignment'), 'quiz' => __('Quiz')][$item->linked_type] ?? $item->linked_type }}</td>
                                 <td class="px-4 py-2">
                                     @if ($manual)
                                         <input form="items-form" type="number" name="items[{{ $item->id }}][max_score]" value="{{ $fmt($item->max_score) }}" min="1" max="1000" step="0.01" dir="ltr" class="{{ $input }}">

@@ -89,6 +89,12 @@ class Course extends Model
         return $this->hasMany(Assignment::class)->orderByRaw('due_at is null')->orderBy('due_at')->orderBy('id');
     }
 
+    /** @return HasMany<Quiz, $this> */
+    public function quizzes(): HasMany
+    {
+        return $this->hasMany(Quiz::class)->orderBy('id');
+    }
+
     /** @return HasMany<Rubric, $this> */
     public function rubrics(): HasMany
     {
