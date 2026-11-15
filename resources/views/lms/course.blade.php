@@ -19,7 +19,7 @@
         {{-- Content --}}
         <section aria-labelledby="content-heading">
             @include('admin.partials.flash')
-            <h2 id="content-heading" class="font-display text-lg font-semibold">{{ __('Course content') }}</h2>
+            <h2 id="content-heading" class="font-display text-lg font-semibold">{{ __('Content') }}</h2>
 
             @forelse ($course->lessons as $lesson)
                 <div class="mt-5 overflow-hidden rounded-3xl bg-paper-50 ring-1 ring-paper-200 dark:bg-ink-800 dark:ring-ink-700">

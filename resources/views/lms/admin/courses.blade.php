@@ -48,7 +48,7 @@
                     <form method="POST" action="{{ route('lms.admin.store') }}" class="space-y-4">
                         @csrf
                         @include('lms.admin.course-fields', ['course' => null])
-                        <button type="submit" class="scm-btn-primary w-full">{{ __('Create course') }}</button>
+                        <button type="submit" class="scm-btn-primary w-full">{{ __('Create') }}</button>
                     </form>
                 </x-academy.panel>
 
