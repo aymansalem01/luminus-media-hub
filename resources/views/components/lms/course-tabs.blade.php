@@ -1,5 +1,13 @@
 @props(['course', 'canTeach' => false])
 
+@if ($course->hasEnded())
+    <p class="mb-4 w-fit rounded-full bg-white/10 px-4 py-1.5 text-sm text-paper">
+        {{ $canTeach
+            ? __('Semester :code has ended. Students can read this course but can no longer submit or post.', ['code' => $course->semester->code])
+            : __('Semester :code has ended. This course is read-only now.', ['code' => $course->semester->code]) }}
+    </p>
+@endif
+
 @php
     // [label, route name or null when the page is not built yet, route pattern]
     $tabs = [

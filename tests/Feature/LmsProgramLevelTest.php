@@ -126,7 +126,8 @@ it('saves the requirement type, programs, credit hours and prerequisites from th
     $this->post(route('lms.admin.store'), ['code' => 'X1', 'title_en' => 'X', 'requirement' => 'elective', 'status' => 'draft'])->assertSessionHasErrors('requirement');
 
     // A new intake keeps the type, programs and prerequisites.
-    $this->post(route('lms.course.duplicate', $course), ['code' => '600021201-f26', 'intake' => 'Fall 2026', 'title_en' => 'Applied English', 'title_ar' => 'الإنجليزية التطبيقية', 'parts' => ['lessons']])->assertRedirect();
+    $intake = \App\Models\Lms\Intake::create(['program_id' => $film->id, 'code' => 'F1026', 'starts_on' => '2026-10-01']);
+    $this->post(route('lms.course.duplicate', $course), ['code' => '600021201-f26', 'intake_id' => $intake->id, 'title_en' => 'Applied English', 'title_ar' => 'الإنجليزية التطبيقية', 'parts' => ['lessons']])->assertRedirect();
     $copy = Course::where('code', '600021201-F26')->firstOrFail();
     expect($copy->requirement)->toBe('university')->and($copy->programs)->toHaveCount(2)->and($copy->prerequisites)->toHaveCount(1);
 });

@@ -38,14 +38,18 @@ beforeEach(function () {
     $this->quiz->attempts()->create(['student_id' => $this->student->id, 'started_at' => now(), 'submitted_at' => now(), 'score' => 4]);
     $this->course->liveSessions()->create(['title' => 'Old class', 'starts_at' => now()->subMonth(), 'meeting_url' => 'https://meet.example.com/x']);
 
-    $this->input = ['code' => 'film101-f26', 'intake' => 'Fall 2026', 'title_ar' => 'مقدمة في السينما', 'title_en' => 'Intro to Film', 'parts' => ['lessons', 'rubrics', 'assignments', 'quizzes', 'grades']];
+    $program = \App\Models\Lms\Program::create(['code' => '6101', 'intake_prefix' => 'F', 'qualification' => 'diploma_2', 'name_en' => 'Digital Filmmaking', 'name_ar' => '']);
+    $this->intake = \App\Models\Lms\Intake::create(['program_id' => $program->id, 'code' => 'F1026', 'starts_on' => '2026-10-01']);
+    $this->input = ['code' => 'film101-f26', 'intake_id' => $this->intake->id, 'title_ar' => 'مقدمة في السينما', 'title_en' => 'Intro to Film', 'parts' => ['lessons', 'rubrics', 'assignments', 'quizzes', 'grades']];
 });
 
 it('copies a course for a new intake with its material but none of last year\'s people or work', function () {
     $this->actingAs($this->instructor)->post(route('lms.course.duplicate', $this->course), $this->input)->assertRedirect();
 
     $copy = Course::where('code', 'FILM101-F26')->firstOrFail();
-    expect($copy->intake)->toBe('Fall 2026')
+    expect($copy->intake)->toBe('F1026')
+        ->and($copy->intake_id)->toBe($this->intake->id)
+        ->and($copy->subject_id)->toBe($this->course->id)
         ->and($copy->status)->toBe('draft')
         ->and($copy->copied_from_id)->toBe($this->course->id)
         ->and($copy->description_en)->toBe('About film.')
@@ -86,6 +90,17 @@ it('copies a course for a new intake with its material but none of last year\'s 
         ->and(GradeEntry::where('grade_item_id', $this->assignment->grade_item_id)->count())->toBe(1);
 });
 
+it('names the copy with the intake code and the subject code when no code is typed', function () {
+    $this->actingAs($this->instructor)->post(route('lms.course.duplicate', $this->course), ['code' => ''] + $this->input)->assertRedirect();
+    expect(Course::where('code', 'F1026-FILM101')->exists())->toBeTrue();
+
+    // A copy of a copy is still a run of the same subject.
+    $copy = Course::where('code', 'F1026-FILM101')->first();
+    $intake = \App\Models\Lms\Intake::create(['program_id' => $this->intake->program_id, 'code' => 'F0227', 'starts_on' => '2027-02-01']);
+    $this->post(route('lms.course.duplicate', $copy), ['code' => '', 'intake_id' => $intake->id] + $this->input)->assertRedirect();
+    expect(Course::where('code', 'F0227-FILM101')->first()->subject_id)->toBe($this->course->id);
+});
+
 it('copies only the parts that were ticked', function () {
     $this->actingAs($this->instructor)->post(route('lms.course.duplicate', $this->course), ['parts' => ['lessons', 'assignments']] + $this->input)->assertRedirect();
 
@@ -98,10 +113,10 @@ it('copies only the parts that were ticked', function () {
         ->and($copy->gradeItems()->first()->weight_percent)->toEqual(0);
 });
 
-it('needs a new code and an intake name, and is only for the course\'s instructors and admins', function () {
+it('needs a new code and an intake, and is only for the course\'s instructors and admins', function () {
     $this->actingAs($this->instructor);
     $this->post(route('lms.course.duplicate', $this->course), ['code' => 'FILM101'] + $this->input)->assertSessionHasErrors('code');
-    $this->post(route('lms.course.duplicate', $this->course), ['intake' => ''] + $this->input)->assertSessionHasErrors('intake');
+    $this->post(route('lms.course.duplicate', $this->course), ['intake_id' => ''] + $this->input)->assertSessionHasErrors('intake_id');
     $this->post(route('lms.course.duplicate', $this->course), ['parts' => ['students']] + $this->input)->assertSessionHasErrors('parts.0');
 
     $this->actingAs($this->student)->post(route('lms.course.duplicate', $this->course), $this->input)->assertForbidden();
@@ -115,9 +130,9 @@ it('needs a new code and an intake name, and is only for the course\'s instructo
 it('shows the intake and the copy form in both languages', function () {
     foreach (['ar', 'en'] as $locale) {
         $this->actingAs($this->instructor)->withSession(['locale' => $locale]);
-        $this->get(route('lms.course.admin', $this->course))->assertOk()->assertSee(route('lms.course.duplicate', $this->course))->assertSee('FILM101-');
+        $this->get(route('lms.course.admin', $this->course))->assertOk()->assertSee(route('lms.course.duplicate', $this->course))->assertSee('F1026-FILM101');
         $this->get(route('lms.courses'))->assertOk()->assertSee('Fall 2025');
         $this->get(route('lms.course', $this->course))->assertOk()->assertSee('Fall 2025');
     }
-    $this->actingAs(User::factory()->admin()->create())->get(route('lms.admin.course', $this->course))->assertOk()->assertSee('name="intake"', false);
+    $this->actingAs(User::factory()->admin()->create())->get(route('lms.admin.course', $this->course))->assertOk()->assertSee('name="intake_id"', false)->assertSee('name="semester_id"', false);
 });

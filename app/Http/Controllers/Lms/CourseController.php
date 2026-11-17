@@ -36,7 +36,7 @@ class CourseController extends Controller
 
         $this->ensureCollegeAccount($request);
 
-        $courses = $this->myCourses($user);
+        $courses = $this->myCourses($user)->reject(fn (Course $course) => $course->hasEnded())->values();
         $upcoming = $this->sessions($courses)->reject->hasEnded()->take(5);
         $role = LmsViewMode::role($user);
 
@@ -69,11 +69,17 @@ class CourseController extends Controller
         return view('lms.dashboard', compact('courses', 'upcoming', 'role', 'stats', 'announcements', 'postCourses'));
     }
 
-    public function courses(Request $request): View
+    public function courses(Request $request): View|RedirectResponse
     {
         $this->ensureCollegeAccount($request);
 
-        return view('lms.courses', ['courses' => $this->myCourses($request->user())]);
+        if (LmsViewMode::role($request->user()) === 'admin') {
+            return redirect()->route('lms.admin.index');
+        }
+
+        [$past, $courses] = $this->myCourses($request->user())->partition(fn (Course $course) => $course->hasEnded());
+
+        return view('lms.courses', ['courses' => $courses->values(), 'past' => $past->values()]);
     }
 
     public function live(Request $request): View
@@ -206,7 +212,7 @@ class CourseController extends Controller
     /** @return Collection<int, Course> */
     private function myCourses(User $user): Collection
     {
-        return Course::query()->visibleTo($user)->with(['programs', 'instructors'])->orderBy('code')->get();
+        return Course::query()->visibleTo($user)->with(['programs', 'instructors', 'semester'])->orderBy('code')->get();
     }
 
     /**

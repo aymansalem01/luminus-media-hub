@@ -39,7 +39,7 @@ class DiscussionController extends Controller
 
     public function store(Request $request, Course $course): RedirectResponse
     {
-        Gate::authorize('view', $course);
+        Gate::authorize('participate', $course);
 
         $data = $request->validate(['title' => ['required', 'string', 'max:255'], 'body' => ['required', 'string', 'max:20000']]);
         $topic = DiscussionTopic::create($data + ['course_id' => $course->id, 'author_id' => $request->user()->id, 'last_activity_at' => now()]);
@@ -60,7 +60,7 @@ class DiscussionController extends Controller
 
     public function reply(Request $request, Course $course, DiscussionTopic $topic): RedirectResponse
     {
-        Gate::authorize('view', $course);
+        Gate::authorize('participate', $course);
         $this->ensureIn($course, $topic);
         // A locked topic takes no more replies, except from the course's teachers.
         abort_if($topic->is_locked && Gate::denies('teach', $course), 403);

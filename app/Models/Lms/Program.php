@@ -20,7 +20,7 @@ class Program extends Model
 
     protected $table = 'lms_programs';
 
-    protected $fillable = ['code', 'qualification', 'credit_hours', 'name_en', 'name_ar', 'description_en', 'description_ar'];
+    protected $fillable = ['code', 'intake_prefix', 'qualification', 'credit_hours', 'name_en', 'name_ar', 'description_en', 'description_ar'];
 
     protected function casts(): array
     {
@@ -89,6 +89,12 @@ class Program extends Model
     public function students(): HasMany
     {
         return $this->hasMany(User::class, 'lms_program_id');
+    }
+
+    /** @return HasMany<Intake, $this> */
+    public function intakes(): HasMany
+    {
+        return $this->hasMany(Intake::class);
     }
 
     /** @return BelongsToMany<Course, $this> the courses in this program's study plan */

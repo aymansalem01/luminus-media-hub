@@ -39,6 +39,10 @@ class CourseDuplicator
                 'title_en' => $details['title_en'],
                 'description_ar' => $from->description_ar,
                 'description_en' => $from->description_en,
+                // Every copy remembers the master subject it is a run of.
+                'subject_id' => $from->subject_id ?? $from->id,
+                'intake_id' => $details['intake_id'] ?? null,
+                'semester_id' => $details['semester_id'] ?? null,
                 'requirement' => $from->requirement,
                 'credit_hours' => $from->credit_hours,
                 // Always a draft: the new intake's instructor reviews it before students see it.

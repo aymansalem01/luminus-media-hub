@@ -1,6 +1,11 @@
 @php($chosenPrograms = collect(old('program_ids', $course?->programs->pluck('id')->all() ?? []))->map(fn ($id) => (int) $id)->all())
 <x-academy.field name="code" :label="__('Subject code')" :value="$course?->code" dir="ltr" required maxlength="32" placeholder="610111401" />
-<x-academy.field name="intake" :label="__('Intake')" :value="$course?->intake" dir="auto" maxlength="100" :placeholder="__('e.g. Fall 2026')" />
+<div class="grid gap-4 sm:grid-cols-2">
+    <x-academy.field name="intake_id" type="select" :label="__('Intake')" :value="$course?->intake_id" :hint="__('Empty for a study plan subject.')"
+        :options="['' => '—'] + $intakes->mapWithKeys(fn ($intake) => [$intake->id => $intake->code])->all()" />
+    <x-academy.field name="semester_id" type="select" :label="__('Semester')" :value="$course?->semester_id"
+        :options="['' => '—'] + $semesters->mapWithKeys(fn ($semester) => [$semester->id => $semester->label()])->all()" />
+</div>
 <x-academy.field name="title_ar" :label="__('Title in Arabic')" :value="$course?->title_ar" dir="rtl" maxlength="255" />
 <x-academy.field name="title_en" :label="__('Title in English')" :value="$course?->title_en" dir="ltr" maxlength="255" :hint="__('At least one title is needed.')" />
 <x-academy.field name="description_ar" type="textarea" rows="3" :label="__('Description in Arabic')" :value="$course?->description_ar" dir="rtl" />

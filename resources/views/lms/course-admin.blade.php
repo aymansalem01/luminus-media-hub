@@ -22,11 +22,14 @@
 
             <form method="POST" action="{{ route('lms.course.duplicate', $course) }}" class="mt-5 rounded-2xl bg-paper-50 p-5 ring-1 ring-paper-200 dark:bg-ink-800 dark:ring-ink-700">
                 @csrf
-                <div class="grid gap-5 sm:grid-cols-2 lg:grid-cols-4">
-                    <x-academy.field name="intake" :label="__('Intake name')" dir="auto" required maxlength="100" :placeholder="__('e.g. Fall 2026')" />
-                    <x-academy.field name="code" :label="__('New subject code')" :value="$course->code.'-'" dir="ltr" required maxlength="32" :hint="__('Must be different from every other course.')" />
-                    <x-academy.field name="title_ar" :label="__('Title in Arabic')" :value="$course->title_ar" dir="rtl" required maxlength="255" />
-                    <x-academy.field name="title_en" :label="__('Title in English')" :value="$course->title_en" dir="ltr" required maxlength="255" />
+                <div class="grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
+                    <x-academy.field name="intake_id" type="select" :label="__('Intake')" required
+                        :options="['' => __('Choose an intake')] + \App\Models\Lms\Intake::with('program')->orderByDesc('starts_on')->get()->mapWithKeys(fn ($intake) => [$intake->id => $intake->label()])->all()" />
+                    <x-academy.field name="semester_id" type="select" :label="__('Semester')"
+                        :options="['' => '—'] + \App\Models\Lms\Semester::orderByDesc('starts_on')->get()->mapWithKeys(fn ($semester) => [$semester->id => $semester->label()])->all()" />
+                    <x-academy.field name="code" :label="__('New subject code')" dir="ltr" maxlength="32" :placeholder="'F1026-'.($course->subject?->code ?? $course->code)" :hint="__('Leave empty to use the intake code + subject code.')" />
+                    <x-academy.field name="title_ar" :label="__('Title in Arabic')" :value="$course->title_ar" dir="rtl" maxlength="255" />
+                    <x-academy.field name="title_en" :label="__('Title in English')" :value="$course->title_en" dir="ltr" maxlength="255" />
                 </div>
 
                 <fieldset class="mt-5">

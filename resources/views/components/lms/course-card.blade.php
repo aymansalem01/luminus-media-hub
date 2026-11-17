@@ -5,8 +5,8 @@
         <div class="absolute inset-0 bg-[radial-gradient(ellipse_at_30%_20%,rgba(255,75,43,0.45),transparent_60%)]" aria-hidden="true"></div>
         <svg class="relative size-10 text-paper/20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true"><path d="M4 5a2 2 0 012-2h13v16H6a2 2 0 00-2 2zM4 19V5M8 7h7"/></svg>
         <span class="scm-label absolute start-3 top-3 rounded bg-black/50 px-2 py-1 text-paper" dir="ltr">{{ $course->code }}</span>
-        @if ($course->intake)
-            <span class="absolute bottom-3 start-3 rounded-full bg-signal px-3 py-1 text-xs font-medium text-white" dir="auto">{{ $course->intake }}</span>
+        @if ($course->intake || $course->semester)
+            <span class="absolute bottom-3 start-3 rounded-full bg-signal px-3 py-1 text-xs font-medium text-white" dir="ltr">{{ collect([$course->intake, $course->semester?->code])->filter()->join(' · ') }}</span>
         @endif
         @unless ($course->isPublished())
             <span class="absolute end-3 top-3 rounded-full bg-paper px-3 py-1 text-xs text-ink">{{ __('Draft') }}</span>

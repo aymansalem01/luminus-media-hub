@@ -148,14 +148,24 @@ class ContentController extends Controller
         Gate::authorize('teach', $course);
 
         $data = $request->validate([
-            'code' => ['required', 'string', 'max:32', 'regex:/^[A-Za-z0-9][A-Za-z0-9._-]+$/', Rule::unique('lms_courses', 'code')],
-            'intake' => ['required', 'string', 'max:100'],
-            'title_ar' => ['required', 'string', 'max:255'],
-            'title_en' => ['required', 'string', 'max:255'],
+            'intake_id' => ['required', 'integer', Rule::exists('lms_intakes', 'id')],
+            'semester_id' => ['nullable', 'integer', Rule::exists('lms_semesters', 'id')],
+            'code' => ['nullable', 'string', 'max:32', 'regex:/^[A-Za-z0-9][A-Za-z0-9._-]+$/'],
+            'title_ar' => ['nullable', 'required_without:title_en', 'string', 'max:255'],
+            'title_en' => ['nullable', 'required_without:title_ar', 'string', 'max:255'],
             'parts' => ['array'],
             'parts.*' => [Rule::in(CourseDuplicator::PARTS)],
         ]);
-        $data['code'] = Str::upper($data['code']);
+        $intake = \App\Models\Lms\Intake::findOrFail($data['intake_id']);
+        $subjectCode = $course->subject?->code ?? $course->code;
+        // The college's naming: intake code + subject code, e.g. F1026-610111401.
+        $data['code'] = Str::upper($data['code'] ?? '') ?: Str::limit($intake->code.'-'.$subjectCode, 32, '');
+        $data['intake'] = $intake->code;
+        $data['title_ar'] ??= '';
+        $data['title_en'] ??= '';
+        if (\App\Models\Lms\Course::where('code', $data['code'])->exists()) {
+            throw \Illuminate\Validation\ValidationException::withMessages(['code' => __('The subject code :code is already used by another course.', ['code' => $data['code']])]);
+        }
 
         $copy = $duplicator->duplicate($course, $data, $data['parts'] ?? []);
 

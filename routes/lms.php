@@ -7,6 +7,7 @@ use App\Http\Controllers\Lms\CourseController;
 use App\Http\Controllers\Lms\DiscussionController;
 use App\Http\Controllers\Lms\GradeController;
 use App\Http\Controllers\Lms\QuizController;
+use App\Http\Controllers\Lms\TermController;
 use Illuminate\Support\Facades\Route;
 
 /*
@@ -25,6 +26,16 @@ Route::middleware(['auth', 'verified'])->prefix('lms')->name('lms.')->group(func
     Route::post('/manage/programs', [AdminController::class, 'storeProgram'])->name('admin.programs.store');
     Route::put('/manage/programs/{program}', [AdminController::class, 'updateProgram'])->name('admin.programs.update');
     Route::delete('/manage/programs/{program}', [AdminController::class, 'destroyProgram'])->name('admin.programs.destroy');
+    Route::get('/manage/imports', [AdminController::class, 'imports'])->name('admin.imports');
+    Route::get('/manage/terms', [TermController::class, 'index'])->name('admin.terms');
+    Route::post('/manage/semesters', [TermController::class, 'storeSemester'])->name('admin.terms.semesters.store');
+    Route::put('/manage/semesters/{semester}', [TermController::class, 'updateSemester'])->name('admin.terms.semesters.update');
+    Route::delete('/manage/semesters/{semester}', [TermController::class, 'destroySemester'])->name('admin.terms.semesters.destroy');
+    Route::post('/manage/intakes', [TermController::class, 'storeIntake'])->name('admin.terms.intakes.store');
+    Route::put('/manage/intakes/{intake}', [TermController::class, 'updateIntake'])->name('admin.terms.intakes.update');
+    Route::delete('/manage/intakes/{intake}', [TermController::class, 'destroyIntake'])->name('admin.terms.intakes.destroy');
+    Route::get('/manage/open-semester', [TermController::class, 'open'])->name('admin.open');
+    Route::post('/manage/open-semester', [TermController::class, 'openStore'])->name('admin.open.store');
     Route::get('/manage/templates/{type}', [AdminController::class, 'template'])->name('admin.template');
     Route::post('/manage/import/programs', [AdminController::class, 'importPrograms'])->name('admin.import.programs');
     Route::post('/manage/import/courses', [AdminController::class, 'importCourses'])->name('admin.import.courses');

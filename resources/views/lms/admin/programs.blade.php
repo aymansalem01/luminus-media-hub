@@ -10,23 +10,13 @@
     <div class="mx-auto grid max-w-7xl gap-8 px-4 py-8 sm:px-6 lg:grid-cols-[minmax(0,1fr)_380px] lg:px-8">
         <section class="space-y-4">
             @include('admin.partials.flash')
-            @if ($report = session('import'))
-                <div role="status" class="rounded-2xl bg-paper-50 p-5 ring-1 ring-signal/50 dark:bg-ink-800">
-                    <p class="font-display font-semibold">{{ $report['title'] }}</p>
-                    <p class="mt-1 text-sm">{{ __(':created created, :updated already existed or updated.', ['created' => $report['created'], 'updated' => $report['updated']]) }}</p>
-                    @if ($report['problems'])
-                        <ul class="mt-3 list-disc space-y-1 ps-5 text-sm">
-                            @foreach (array_slice($report['problems'], 0, 50) as $problem) <li>{{ $problem }}</li> @endforeach
-                        </ul>
-                    @endif
-                </div>
-            @endif
             @forelse ($programs as $program)
                 <details class="rounded-2xl bg-paper-50 ring-1 ring-paper-200 dark:bg-ink-800 dark:ring-ink-700">
                     <summary class="flex cursor-pointer list-none flex-wrap items-center gap-4 p-5">
                         <span class="min-w-0 flex-1">
                             <span class="flex flex-wrap items-center gap-2">
                                 @if ($program->code) <span class="scm-label text-signal" dir="ltr">{{ $program->code }}</span> @endif
+                                @if ($program->intake_prefix) <span class="rounded bg-paper-200 px-1.5 text-xs dark:bg-ink-700" dir="ltr" title="{{ __('Intake prefix') }}">{{ $program->intake_prefix }}</span> @endif
                                 <span class="font-display text-lg font-semibold">{{ $program->translated('name') }}</span>
                                 @if ($program->qualificationLabel())
                                     <span class="rounded-full bg-signal/10 px-2.5 py-0.5 text-xs font-medium text-signal">{{ $program->qualificationLabel() }}</span>
@@ -60,17 +50,7 @@
         </section>
 
         <aside class="space-y-6">
-            <x-academy.panel :title="__('Import programs (CSV)')" :description="__('Takes the study plan programs file as it is: code, name, description. Credit hours are read from the description. A code that already exists is updated. Set each program\'s qualification level after importing.')">
-                <form method="POST" action="{{ route('lms.admin.import.programs') }}" enctype="multipart/form-data" class="space-y-4">
-                    @csrf
-                    <input type="file" name="file" accept=".csv,text/csv" required class="block w-full text-sm">
-                    @error('file') <p class="text-sm text-signal-600">{{ $message }}</p> @enderror
-                    <div class="flex flex-wrap items-center gap-3">
-                        <button type="submit" class="scm-btn-primary">{{ __('Import') }}</button>
-                        <a href="{{ route('lms.admin.template', 'programs') }}" class="text-sm underline decoration-signal underline-offset-4">{{ __('Download a template') }}</a>
-                    </div>
-                </form>
-            </x-academy.panel>
+            <a href="{{ route('lms.admin.imports') }}" class="scm-btn-ghost w-full justify-center">{{ __('Import programs from a CSV file') }}</a>
 
             <x-academy.panel :title="__('New program')">
                 <form method="POST" action="{{ route('lms.admin.programs.store') }}" class="space-y-4">

@@ -33,7 +33,7 @@ class Course extends Model
 
     public const REQUIREMENT_PROGRAM = 'program';
 
-    protected $fillable = ['requirement', 'credit_hours', 'code', 'intake', 'title_en', 'title_ar', 'description_en', 'description_ar', 'status'];
+    protected $fillable = ['subject_id', 'intake_id', 'semester_id', 'requirement', 'credit_hours', 'code', 'intake', 'title_en', 'title_ar', 'description_en', 'description_ar', 'status'];
 
     protected $attributes = ['requirement' => self::REQUIREMENT_PROGRAM];
 
@@ -104,6 +104,45 @@ class Course extends Model
             ->orWhere(fn (Builder $q) => $q
                 ->where('status', self::STATUS_PUBLISHED)
                 ->whereHas('students', fn (Builder $q) => $q->whereKey($user->id))));
+    }
+
+    /** A subject (master course) has no intake; an offering is a subject taught to one intake. */
+    public function isSubject(): bool
+    {
+        return $this->intake_id === null;
+    }
+
+    /**
+     * Its semester is over. Students can still read it but no longer submit,
+     * take quizzes or post.
+     */
+    public function hasEnded(): bool
+    {
+        return (bool) $this->semester?->hasEnded();
+    }
+
+    /** @return \Illuminate\Database\Eloquent\Relations\BelongsTo<Semester, $this> */
+    public function semester(): \Illuminate\Database\Eloquent\Relations\BelongsTo
+    {
+        return $this->belongsTo(Semester::class);
+    }
+
+    /** @return \Illuminate\Database\Eloquent\Relations\BelongsTo<Intake, $this> */
+    public function intakeGroup(): \Illuminate\Database\Eloquent\Relations\BelongsTo
+    {
+        return $this->belongsTo(Intake::class, 'intake_id');
+    }
+
+    /** @return \Illuminate\Database\Eloquent\Relations\BelongsTo<Course, $this> the master course */
+    public function subject(): \Illuminate\Database\Eloquent\Relations\BelongsTo
+    {
+        return $this->belongsTo(Course::class, 'subject_id');
+    }
+
+    /** @return HasMany<Course, $this> every intake's copy of this subject */
+    public function offerings(): HasMany
+    {
+        return $this->hasMany(Course::class, 'subject_id');
     }
 
     /**

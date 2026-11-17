@@ -5,7 +5,9 @@ namespace App\Http\Controllers\Lms;
 use App\Enums\AccountType;
 use App\Http\Controllers\Controller;
 use App\Models\Lms\Course;
+use App\Models\Lms\Intake;
 use App\Models\Lms\Program;
+use App\Models\Lms\Semester;
 use App\Models\Role;
 use App\Models\User;
 use App\Notifications\SetPasswordNotification;
@@ -34,7 +36,7 @@ class AdminController extends Controller
     private const TEMPLATES = [
         'programs' => "code,name_en,name_ar,qualification,credit_hours,description_en\n6101,Digital Filmmaking,صناعة الأفلام الرقمية,Diploma 2,72,\n",
         'courses' => "course_code,title_en,title_ar,course_type,credit_hours,prerequisites,programs,instructor_emails,status\n020000991,Arabic 99,العربية 99,university,3,,6101;M253,,draft\n610111401,Film Language,لغة الفيلم,program,3,,6101,instructor@example.com,draft\n610111402,Cinematography,التصوير السينمائي,program,3,610111401,6101,,draft\n",
-        'students' => "student_number,name,email,program,subject_codes\n20261001,Sara Ahmad,sara@example.com,6101,610111401 020000991\n",
+        'students' => "student_number,name,email,program,subject_codes,intake\n20261001,Sara Ahmad,sara@example.com,6101,,F1026\n",
     ];
 
     public function index(Request $request): View
@@ -43,15 +45,39 @@ class AdminController extends Controller
 
         $type = array_key_exists((string) $request->query('type'), config('lms.requirements')) ? $request->query('type') : null;
         $programId = $request->integer('program') ?: null;
+        // "subjects" = the study plan masters only; otherwise an intake id.
+        $intake = $request->query('intake') === 'subjects' ? 'subjects' : ($request->integer('intake') ?: null);
+        $semesterId = $request->integer('semester') ?: null;
+        $search = Str::limit(trim((string) $request->query('q')), 100, '');
+
+        $courses = Course::with(['programs', 'semester'])->withCount(['students', 'instructors'])
+            ->when($type, fn ($q) => $q->where('requirement', $type))
+            ->when($programId, fn ($q) => $q->whereHas('programs', fn ($q) => $q->whereKey($programId)))
+            ->when($intake === 'subjects', fn ($q) => $q->whereNull('intake_id'))
+            ->when(is_int($intake), fn ($q) => $q->where('intake_id', $intake))
+            ->when($semesterId, fn ($q) => $q->where('semester_id', $semesterId))
+            ->when($search !== '', fn ($q) => $q->where(fn ($q) => $q
+                ->where('code', 'like', '%'.addcslashes($search, '%_\\').'%')
+                ->orWhere('title_en', 'like', '%'.addcslashes($search, '%_\\').'%')
+                ->orWhere('title_ar', 'like', '%'.addcslashes($search, '%_\\').'%')))
+            ->orderBy('code')->paginate(50)->withQueryString();
 
         return view('lms.admin.courses', [
-            'courses' => Course::with('programs')->withCount(['students', 'instructors'])
-                ->when($type, fn ($q) => $q->where('requirement', $type))
-                ->when($programId, fn ($q) => $q->whereHas('programs', fn ($q) => $q->whereKey($programId)))
-                ->orderBy('code')->get(),
+            'courses' => $courses,
             'programs' => $this->orderedPrograms(),
-            'type' => $type,
-            'programId' => $programId,
+            'intakes' => Intake::orderByDesc('starts_on')->orderBy('code')->get(),
+            'semesters' => Semester::orderByDesc('starts_on')->get(),
+            'filters' => ['type' => $type, 'program' => $programId, 'intake' => $intake, 'semester' => $semesterId, 'q' => $search],
+        ]);
+    }
+
+    public function imports(): View
+    {
+        Gate::authorize('administer', Course::class);
+
+        return view('lms.admin.imports', [
+            'programs' => $this->orderedPrograms(),
+            'intakes' => Intake::with('program')->orderByDesc('starts_on')->orderBy('code')->get(),
         ]);
     }
 
@@ -78,6 +104,8 @@ class AdminController extends Controller
         return view('lms.admin.course', [
             'course' => $course->load(['instructors', 'students', 'programs', 'prerequisites']),
             'programs' => $this->orderedPrograms(),
+            'intakes' => Intake::orderByDesc('starts_on')->orderBy('code')->get(),
+            'semesters' => Semester::orderByDesc('starts_on')->get(),
         ]);
     }
 
@@ -145,6 +173,7 @@ class AdminController extends Controller
     {
         $data = $request->validate([
             'code' => ['nullable', 'string', 'regex:'.self::CODE_PATTERN, Rule::unique('lms_programs', 'code')->ignore($program?->id)],
+            'intake_prefix' => ['nullable', 'string', 'regex:/^[A-Za-z]{1,8}$/'],
             'qualification' => ['required', Rule::in(array_keys(config('lms.qualifications')))],
             'credit_hours' => ['nullable', 'integer', 'min:1', 'max:400'],
             'name_en' => ['nullable', 'required_without:name_ar', 'string', 'max:255', Rule::unique('lms_programs', 'name_en')->where('qualification', $request->input('qualification'))->ignore($program?->id)],
@@ -154,6 +183,7 @@ class AdminController extends Controller
         ]);
         $data['name_en'] ??= '';
         $data['name_ar'] ??= '';
+        $data['intake_prefix'] = isset($data['intake_prefix']) ? Str::upper($data['intake_prefix']) : null;
 
         return $data;
     }
@@ -399,19 +429,25 @@ class AdminController extends Controller
     public function importStudents(Request $request): RedirectResponse
     {
         Gate::authorize('administer', Course::class);
-        $request->validate(['file' => self::CSV_RULES, 'program_id' => ['nullable', 'integer', Rule::exists('lms_programs', 'id')]]);
+        $request->validate([
+            'file' => self::CSV_RULES,
+            'program_id' => ['nullable', 'integer', Rule::exists('lms_programs', 'id')],
+            'intake_id' => ['nullable', 'integer', Rule::exists('lms_intakes', 'id')],
+        ]);
 
         $csv = CsvReader::read($request->file('file')->getRealPath(), ['email']);
         if ($error = $csv['error'] ?? $this->missingColumns($csv['rows'], [['name', 'full_name']])) {
             return back()->withErrors(['file' => $error]);
         }
 
+        $formIntake = $request->filled('intake_id') ? Intake::find($request->integer('intake_id')) : null;
         $formProgram = $request->filled('program_id') ? Program::find($request->integer('program_id')) : null;
         $courses = Course::pluck('id', 'code');
+        $intakes = Intake::all()->keyBy('code');
         $report = ['created' => 0, 'updated' => 0, 'problems' => []];
         $newUsers = [];
 
-        DB::transaction(function () use ($csv, $courses, $formProgram, &$report, &$newUsers) {
+        DB::transaction(function () use ($csv, $courses, $intakes, $formIntake, $formProgram, &$report, &$newUsers) {
             foreach ($csv['rows'] as $line => $row) {
                 $email = Str::lower($row['email']);
                 $name = $row['name'] ?? $row['full_name'] ?? '';
@@ -463,7 +499,25 @@ class AdminController extends Controller
                     $report['updated']++;
                 }
 
-                $program = $formProgram;
+                $intake = $formIntake;
+                if (($row['intake'] ?? '') !== '') {
+                    $intake = $intakes[Str::upper($row['intake'])] ?? null;
+                    if (! $intake) {
+                        $report['problems'][] = __('Line :line: no intake with code :code.', ['line' => $line, 'code' => $row['intake']]);
+                    }
+                }
+                if ($intake) {
+                    $user->forceFill(['lms_intake_id' => $intake->id])->save();
+                    // Join the intake's courses that are still running or about to start.
+                    $openCourses = Course::where('intake_id', $intake->id)
+                        ->where(fn ($q) => $q->whereNull('semester_id')->orWhereHas('semester', fn ($q) => $q->where('ends_on', '>=', now()->toDateString())))
+                        ->pluck('id');
+                    foreach ($openCourses as $courseId) {
+                        DB::table('lms_enrollments')->insertOrIgnore(['course_id' => $courseId, 'user_id' => $user->id, 'created_at' => now(), 'updated_at' => now()]);
+                    }
+                }
+
+                $program = $intake?->program ?? $formProgram;
                 if (($row['program'] ?? '') !== '') {
                     $program = Program::findForImport($row['program']);
                     if (! $program) {
@@ -543,7 +597,8 @@ class AdminController extends Controller
     {
         $data = $request->validate([
             'code' => ['required', 'string', 'max:32', 'regex:'.self::CODE_PATTERN, Rule::unique('lms_courses', 'code')->ignore($course?->id)],
-            'intake' => ['nullable', 'string', 'max:100'],
+            'intake_id' => ['nullable', 'integer', Rule::exists('lms_intakes', 'id')],
+            'semester_id' => ['nullable', 'integer', Rule::exists('lms_semesters', 'id')],
             'title_en' => ['nullable', 'required_without:title_ar', 'string', 'max:255'],
             'title_ar' => ['nullable', 'required_without:title_en', 'string', 'max:255'],
             'description_en' => ['nullable', 'string', 'max:5000'],
@@ -558,6 +613,10 @@ class AdminController extends Controller
         $data['code'] = Str::upper($data['code']);
         $data['title_en'] ??= '';
         $data['title_ar'] ??= '';
+        $data['intake_id'] ??= null;
+        $data['semester_id'] ??= null;
+        // The intake code shows on cards and headers.
+        $data['intake'] = $data['intake_id'] ? Intake::find($data['intake_id'])?->code : null;
 
         $codes = array_map(fn ($c) => Str::upper($c), CsvReader::list($data['prerequisite_codes'] ?? ''));
         $found = Course::whereIn('code', $codes)->when($course, fn ($q) => $q->whereKeyNot($course->id))->pluck('id', 'code');

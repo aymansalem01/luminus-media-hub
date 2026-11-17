@@ -35,6 +35,16 @@ class LmsCoursePolicy
     }
 
     /**
+     * Submit work, take quizzes and post: anyone who can open the course,
+     * but students only until its semester ends. After that it is read-only
+     * for them; its teachers keep full access.
+     */
+    public function participate(User $user, Course $course): bool
+    {
+        return $this->view($user, $course) && ($this->teach($user, $course) || ! $course->hasEnded());
+    }
+
+    /**
      * Manage the course's content and live classes: admins and its own instructors.
      * Students never pass this, so they can only join a live class, not create one.
      */

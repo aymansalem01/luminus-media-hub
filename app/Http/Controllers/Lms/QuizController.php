@@ -180,7 +180,7 @@ class QuizController extends Controller
 
     public function start(Request $request, Course $course, Quiz $quiz): RedirectResponse
     {
-        Gate::authorize('view', $course);
+        Gate::authorize('participate', $course);
         $this->ensureIn($course, $quiz);
         $user = $request->user();
         abort_unless($quiz->isPublished() && $course->hasStudent($user), 403);
@@ -221,7 +221,7 @@ class QuizController extends Controller
 
     public function submit(Request $request, Course $course, Quiz $quiz, QuizAttempt $attempt): RedirectResponse
     {
-        Gate::authorize('view', $course);
+        Gate::authorize('participate', $course);
         $this->ensureAttempt($course, $quiz, $attempt);
         abort_unless($attempt->student_id === $request->user()->id, 403);
 

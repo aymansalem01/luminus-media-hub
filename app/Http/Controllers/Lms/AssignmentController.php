@@ -163,7 +163,7 @@ class AssignmentController extends Controller
     /** Student hands in work. Can be replaced until a grade is released. */
     public function submit(Request $request, Course $course, Assignment $assignment): RedirectResponse
     {
-        Gate::authorize('view', $course);
+        Gate::authorize('participate', $course);
         $this->ensureIn($course, $assignment);
         $user = $request->user();
         abort_unless($course->hasStudent($user) && $assignment->status === 'published', 403);
