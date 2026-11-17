@@ -4,6 +4,7 @@ namespace App\Http\Controllers\Lms;
 
 use App\Enums\AccountType;
 use App\Http\Controllers\Controller;
+use App\Models\Lms\Announcement;
 use App\Models\Lms\Course;
 use App\Models\Lms\GradeEntry;
 use App\Models\Lms\LiveSession;
@@ -61,7 +62,11 @@ class CourseController extends Controller
             ],
         };
 
-        return view('lms.dashboard', compact('courses', 'upcoming', 'role', 'stats'));
+        // Noticeboard: newest first; the courses this person may post to.
+        $announcements = Announcement::query()->for($user)->with(['course', 'author'])->latest()->limit(20)->get();
+        $postCourses = $role === 'student' ? collect() : $courses->filter(fn (Course $course) => Gate::allows('teach', $course))->values();
+
+        return view('lms.dashboard', compact('courses', 'upcoming', 'role', 'stats', 'announcements', 'postCourses'));
     }
 
     public function courses(Request $request): View
@@ -96,6 +101,7 @@ class CourseController extends Controller
             'course' => $course->load(['lessons.topics', 'liveSessions', 'instructors', 'program']),
             'canTeach' => Gate::allows('teach', $course),
             'tab' => $tab,
+            'announcements' => Announcement::query()->for(request()->user())->where('course_id', $course->id)->with('author')->latest()->limit(5)->get(),
         ]);
     }
 

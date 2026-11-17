@@ -14,6 +14,13 @@
         @if ($tab === 'overview')
             <div class="grid gap-10 lg:grid-cols-[minmax(0,1fr)_320px]">
                 <section>
+                    @foreach ($announcements as $announcement)
+                        <div class="mb-4 rounded-2xl border-s-4 {{ $announcement->priority === 'urgent' ? 'border-signal' : ($announcement->priority === 'important' ? 'border-amber-400' : 'border-paper-300 dark:border-ink-600') }} bg-paper-50 p-4 ring-1 ring-paper-200 dark:bg-ink-800 dark:ring-ink-700">
+                            <p class="font-medium" dir="auto">{{ $announcement->title }}</p>
+                            <p class="mt-1 whitespace-pre-line text-sm text-dust" dir="auto">{{ $announcement->content }}</p>
+                            <p class="mt-2 text-xs text-dust">{{ $announcement->author?->name }} · <span dir="ltr">{{ $announcement->created_at->diffForHumans() }}</span></p>
+                        </div>
+                    @endforeach
                     <h2 class="flex items-center justify-between font-display text-lg font-semibold">{{ __('Content') }} <a href="{{ route('lms.course.content', $course) }}" class="text-sm font-normal text-signal">{{ __('Open content') }}</a></h2>
                     @forelse ($course->lessons as $lesson)
                         <div class="mt-5 overflow-hidden rounded-2xl bg-paper-50 ring-1 ring-paper-200 dark:bg-ink-800 dark:ring-ink-700">

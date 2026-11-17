@@ -4,6 +4,7 @@ use App\Http\Controllers\Lms\AdminController;
 use App\Http\Controllers\Lms\AssignmentController;
 use App\Http\Controllers\Lms\ContentController;
 use App\Http\Controllers\Lms\CourseController;
+use App\Http\Controllers\Lms\DiscussionController;
 use App\Http\Controllers\Lms\GradeController;
 use App\Http\Controllers\Lms\QuizController;
 use Illuminate\Support\Facades\Route;
@@ -33,6 +34,9 @@ Route::middleware(['auth', 'verified'])->prefix('lms')->name('lms.')->group(func
     Route::delete('/manage/courses/{course}/{kind}/{user}', [AdminController::class, 'removeMember'])->name('admin.members.remove');
 
     Route::post('/view-mode', [CourseController::class, 'viewMode'])->name('view-mode');
+    Route::post('/announcements', [DiscussionController::class, 'announce'])->middleware('throttle:20,1')->name('announcements.store');
+    Route::post('/announcements/{announcement}/dismiss', [DiscussionController::class, 'dismiss'])->name('announcements.dismiss');
+    Route::delete('/announcements/{announcement}', [DiscussionController::class, 'destroyAnnouncement'])->name('announcements.destroy');
     Route::get('/courses', [CourseController::class, 'courses'])->name('courses');
     Route::get('/live', [CourseController::class, 'live'])->name('live');
     Route::get('/assignments', [AssignmentController::class, 'mine'])->name('assignments.mine');
@@ -92,6 +96,15 @@ Route::middleware(['auth', 'verified'])->prefix('lms')->name('lms.')->group(func
         Route::delete('/grading/items/{item}', [GradeController::class, 'destroyItem'])->name('grading.items.destroy');
         Route::post('/grading/scores', [GradeController::class, 'saveScores'])->name('grading.scores');
         Route::get('/grades', [GradeController::class, 'myGrades'])->name('grades');
+
+        // Discussions
+        Route::get('/discussions', [DiscussionController::class, 'index'])->name('discussions');
+        Route::post('/discussions', [DiscussionController::class, 'store'])->middleware('throttle:20,1')->name('discussions.store');
+        Route::get('/discussions/{topic}', [DiscussionController::class, 'show'])->name('discussions.show');
+        Route::post('/discussions/{topic}/replies', [DiscussionController::class, 'reply'])->middleware('throttle:30,1')->name('discussions.reply');
+        Route::post('/discussions/{topic}/toggle', [DiscussionController::class, 'toggle'])->name('discussions.toggle');
+        Route::delete('/discussions/{topic}', [DiscussionController::class, 'destroy'])->name('discussions.destroy');
+        Route::delete('/discussions/{topic}/replies/{reply}', [DiscussionController::class, 'destroyReply'])->name('discussions.replies.destroy');
 
         // Instructors and admins only (policy "teach")
         Route::get('/admin', [ContentController::class, 'admin'])->name('course.admin');

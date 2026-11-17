@@ -8,7 +8,7 @@
         [__('Assignments'), 'lms.assignments', ['lms.assignments', 'lms.assignments.*', 'lms.assignment']],
         [__('Live Sessions'), 'lms.course.live', 'lms.course.live'],
         [__('Quizzes'), 'lms.quizzes', ['lms.quizzes', 'lms.quizzes.*', 'lms.quiz']],
-        [__('Discussions'), null, null],
+        [__('Discussions'), 'lms.discussions', ['lms.discussions', 'lms.discussions.*']],
     ];
     if (! $canTeach) {
         $tabs[] = [__('My Grades'), 'lms.grades', 'lms.grades'];

@@ -34,6 +34,9 @@
             @endforeach
         </div>
 
+        @include('admin.partials.flash')
+        @include('lms.partials.noticeboard')
+
         {{-- My Courses: big title beside the cards --}}
         <section class="flex flex-col items-start gap-8 lg:flex-row lg:gap-12">
             <div class="shrink-0 space-y-4 lg:w-64">
