@@ -340,3 +340,58 @@ it('gives every role its own dashboard and keeps the content tab for teachers', 
     $this->actingAs($this->student)->get(route('lms.course.live', $this->course))->assertOk()->assertDontSee('name="meeting_url"', false);
     $this->actingAs($this->instructor)->get(route('lms.course.live', $this->course))->assertSee('name="meeting_url"', false);
 });
+
+describe('student numbers', function () {
+    it('imports the student number from the CSV, matches by email, and never moves a number to someone else', function () {
+        Notification::fake();
+        $this->student->forceFill(['student_number' => '2025001'])->save();
+        $csv = "student_number,name,email,program,course_codes\n"
+            ."2026001,New Student,new@example.com,,{$this->course->code}\n"
+            ."2025999,{$this->student->name},{$this->student->email},,\n"
+            ."2026001,Clash,clash@example.com,,\n"
+            ."bad number!,Bad,bad@example.com,,\n";
+
+        $this->actingAs($this->admin)->post(route('lms.admin.import.students'), ['file' => csvFile($csv)])->assertSessionHas('import');
+
+        expect(User::where('email', 'new@example.com')->value('student_number'))->toBe('2026001')
+            ->and($this->student->fresh()->student_number)->toBe('2025999')
+            ->and(User::where('email', 'clash@example.com')->exists())->toBeFalse()
+            ->and(User::where('email', 'bad@example.com')->exists())->toBeFalse()
+            ->and(session('import')['problems'])->toHaveCount(2);
+
+        // Old files without the column still work.
+        $this->post(route('lms.admin.import.students'), ['file' => csvFile("name,email\nNo Number,nonum@example.com\n")])->assertSessionHas('import');
+        expect(User::where('email', 'nonum@example.com')->value('student_number'))->toBeNull();
+    });
+
+    it('puts student_number first in the downloadable template', function () {
+        $content = $this->actingAs($this->admin)->get(route('lms.admin.template', 'students'))->assertOk()->streamedContent();
+
+        expect($content)->toContain('student_number,name,email,program,course_codes');
+    });
+
+    it('shows the number before the name and lists students by number', function () {
+        $first = User::factory()->schoolStudent()->create(['name' => 'Zed']);
+        $first->forceFill(['student_number' => '1000'])->save();
+        $this->student->forceFill(['student_number' => '2000'])->save();
+        $this->course->students()->attach($first);
+        $item = $this->course->gradeItems()->create(['name' => 'Exam', 'max_score' => 10, 'linked_type' => 'manual']);
+
+        $page = $this->actingAs($this->instructor)->get(route('lms.grading', $this->course))->assertOk()->getContent();
+        expect(strpos($page, '1000'))->toBeLessThan(strpos($page, 'Zed'))
+            ->and(strpos($page, 'Zed'))->toBeLessThan(strpos($page, '2000'));
+
+        $this->actingAs($this->admin)->get(route('lms.admin.course', $this->course))->assertOk()->assertSeeInOrder(['1000', 'Zed']);
+    });
+
+    it('lets admins set a unique student number on an account', function () {
+        $this->actingAs($this->admin);
+        $other = User::factory()->schoolStudent()->create();
+        $other->forceFill(['student_number' => '5555'])->save();
+
+        $this->put(route('admin.users.update', $this->student), ['name' => 'S', 'email' => $this->student->email, 'student_number' => '5555'])->assertSessionHasErrors('student_number');
+        $this->put(route('admin.users.update', $this->student), ['name' => 'S', 'email' => $this->student->email, 'student_number' => '7777'])->assertSessionHasNoErrors();
+        expect($this->student->fresh()->student_number)->toBe('7777');
+        $this->get(route('admin.users.index', ['q' => '7777']))->assertOk()->assertSee($this->student->email);
+    });
+});

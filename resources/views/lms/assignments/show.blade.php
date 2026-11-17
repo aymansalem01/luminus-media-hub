@@ -41,7 +41,7 @@
                         @php($entry = $entries->get($student->id))
                         <li class="flex flex-wrap items-center gap-4 px-5 py-3">
                             <span class="min-w-0 flex-1">
-                                <span class="block font-medium">{{ $student->name }}</span>
+                                <x-lms.student-name :student="$student" class="font-medium" />
                                 <span class="scm-label text-dust" dir="ltr">{{ $submission ? $submission->submitted_at->format('j M · H:i') : '—' }}</span>
                             </span>
                             @if ($entry && $entry->score !== null)

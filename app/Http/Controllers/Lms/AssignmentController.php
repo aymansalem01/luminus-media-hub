@@ -144,7 +144,7 @@ class AssignmentController extends Controller
         if ($canTeach) {
             return view('lms.assignments.show', [
                 'course' => $course, 'assignment' => $assignment, 'canTeach' => true,
-                'students' => $course->students()->orderBy('name')->get(),
+                'students' => $course->students()->orderByRaw('student_number is null')->orderBy('student_number')->orderBy('name')->get(),
                 'submissions' => $assignment->submissions()->get()->keyBy('student_id'),
                 'entries' => GradeEntry::where('grade_item_id', $assignment->grade_item_id)->get()->keyBy('student_id'),
             ]);

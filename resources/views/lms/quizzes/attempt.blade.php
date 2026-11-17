@@ -10,7 +10,7 @@
 @endphp
 
 @section('content')
-    <x-lms.header :title="$canTeach ? $attempt->student->name : $quiz->title" :eyebrow="$canTeach ? $quiz->title : $course->code.' · '.__('Quizzes')"
+    <x-lms.header :title="$canTeach ? trim($attempt->student->student_number.' '.$attempt->student->name) : $quiz->title" :eyebrow="$canTeach ? $quiz->title : $course->code.' · '.__('Quizzes')"
         :back="$canTeach ? route('lms.quizzes.results', [$course, $quiz]) : route('lms.quiz', [$course, $quiz])" :back-label="$canTeach ? __('Results') : $quiz->title">
         <x-slot:description><span class="scm-label" dir="ltr">{{ __('Submitted :when', ['when' => $attempt->submitted_at?->format('D j M Y · H:i') ?? '—']) }}</span></x-slot:description>
     </x-lms.header>

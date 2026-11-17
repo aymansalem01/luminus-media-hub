@@ -30,7 +30,7 @@ class AdminController extends Controller
 
     private const TEMPLATES = [
         'courses' => "code,title_en,title_ar,program,instructor_emails,status\nFILM101,Introduction to Film,مقدمة في السينما,Film Production,instructor@example.com,published\n",
-        'students' => "name,email,program,course_codes\nSara Ahmad,sara@example.com,FILM,FILM101 AUD101\n",
+        'students' => "student_number,name,email,program,course_codes\n20261001,Sara Ahmad,sara@example.com,FILM,FILM101 AUD101\n",
     ];
 
     public function index(): View
@@ -241,7 +241,22 @@ class AdminController extends Controller
                     continue;
                 }
 
+                $number = trim((string) ($row['student_number'] ?? ''));
+                if ($number !== '' && ! preg_match('/^[A-Za-z0-9._-]{1,32}$/', $number)) {
+                    $report['problems'][] = __('Line :line: the student number :number is not valid.', ['line' => $line, 'number' => $number]);
+
+                    continue;
+                }
+
                 $user = User::where('email', $email)->first();
+                // A student number already given to someone else is never moved.
+                $holder = $number !== '' ? User::where('student_number', $number)->first() : null;
+                if ($holder && ! $holder->is($user)) {
+                    $report['problems'][] = __('Line :line: student number :number already belongs to :email.', ['line' => $line, 'number' => $number, 'email' => $holder->email]);
+
+                    continue;
+                }
+
                 if ($user && $user->account_type !== AccountType::SchoolStudent) {
                     // Never turn a staff, short-course or buyer account into an LMS student.
                     $report['problems'][] = __('Line :line: :email belongs to another kind of account.', ['line' => $line, 'email' => $email]);
@@ -253,6 +268,7 @@ class AdminController extends Controller
                     $user = new User;
                     $user->forceFill([
                         'name' => mb_substr($row['name'], 0, 255),
+                        'student_number' => $number !== '' ? $number : null,
                         'email' => $email,
                         'account_type' => AccountType::SchoolStudent,
                         'role_id' => Role::idFor(Role::STUDENT),
@@ -261,6 +277,9 @@ class AdminController extends Controller
                     $newUsers[] = $user;
                     $report['created']++;
                 } else {
+                    if ($number !== '' && $user->student_number !== $number) {
+                        $user->forceFill(['student_number' => $number])->save();
+                    }
                     $report['updated']++;
                 }
 

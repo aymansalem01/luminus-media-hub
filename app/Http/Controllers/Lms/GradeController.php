@@ -104,7 +104,7 @@ class GradeController extends Controller
         Gate::authorize('teach', $course);
 
         $items = $course->gradeItems;
-        $students = $course->students()->orderBy('name')->get();
+        $students = $course->students()->orderByRaw('student_number is null')->orderBy('student_number')->orderBy('name')->get();
         $entries = GradeEntry::whereIn('grade_item_id', $items->pluck('id'))->get()->groupBy('student_id');
 
         return view('lms.grading.gradebook', [

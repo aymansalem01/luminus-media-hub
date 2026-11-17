@@ -35,6 +35,7 @@ class LmsDemoSeeder extends Seeder
 
         $instructor = $make('demo.instructor@hub.test', 'رمزي الأمين', AccountType::Staff, Role::INSTRUCTOR);
         $student = $make('demo.lms.student@hub.test', 'سارة أحمد', AccountType::SchoolStudent, Role::STUDENT);
+        $student->forceFill(['student_number' => $student->student_number ?? '20261001'])->save();
 
         $program = Program::firstOrCreate(['name_en' => 'Film Production'], ['name_ar' => 'الإنتاج السينمائي']);
         $course = Course::updateOrCreate(['code' => 'FILM101'], [

@@ -28,10 +28,10 @@
                         <button type="submit" class="scm-btn-primary">{{ __('Add') }}</button>
                     </form>
                     <ul class="mt-5 max-h-80 divide-y divide-paper-200 overflow-y-auto dark:divide-ink-700">
-                        @foreach ($course->{$kind}->sortBy('name') as $member)
+                        @foreach ($course->{$kind}->sortBy(fn ($member) => [$member->student_number === null, $member->student_number, $member->name]) as $member)
                             <li class="flex items-center justify-between gap-3 py-2.5">
                                 <span class="min-w-0">
-                                    <span class="block truncate font-medium">{{ $member->name }}</span>
+                                    <x-lms.student-name :student="$member" class="font-medium" />
                                     <span class="block truncate text-sm text-dust" dir="ltr">{{ $member->email }}</span>
                                 </span>
                                 <form method="POST" action="{{ route('lms.admin.members.remove', [$course, $kind, $member]) }}" onsubmit="return confirm(@js(__('Remove this person from the course?')))">

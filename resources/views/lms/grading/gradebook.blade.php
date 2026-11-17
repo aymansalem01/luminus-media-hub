@@ -109,7 +109,7 @@
                             <tbody>
                                 @foreach ($students as $student)
                                     <tr class="border-t border-paper-200 dark:border-ink-700">
-                                        <th class="sticky start-0 bg-paper-50 px-4 py-2 text-start font-medium dark:bg-ink-800">{{ $student->name }}</th>
+                                        <th class="sticky start-0 bg-paper-50 px-4 py-2 text-start font-medium dark:bg-ink-800"><x-lms.student-name :student="$student" /></th>
                                         @foreach ($items as $item)
                                             @php($entry = $entries->get($student->id)?->get($item->id))
                                             <td class="px-3 py-2">

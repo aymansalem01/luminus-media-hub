@@ -14,7 +14,7 @@
         @include('admin.partials.flash')
 
         <form method="GET" action="{{ route('admin.users.index') }}" class="flex flex-wrap items-end gap-4">
-            <x-academy.field name="q" :label="__('Search')" :value="$search" :live="false" class="min-w-64 flex-1" :placeholder="__('Name or email')" />
+            <x-academy.field name="q" :label="__('Search')" :value="$search" :live="false" class="min-w-64 flex-1" :placeholder="__('Name, email or student number')" />
             <x-academy.field name="type" type="select" :label="__('Account type')" :value="$type?->value" :live="false"
                 :options="['' => __('All types')] + \App\Enums\AccountType::options()" class="w-64" />
             <button type="submit" class="scm-btn-ghost">{{ __('Filter') }}</button>
@@ -31,7 +31,7 @@
                         <a href="{{ route('admin.users.edit', $user) }}" class="flex flex-wrap items-center gap-4 px-5 py-4 transition hover:bg-paper-100 sm:px-6 dark:hover:bg-ink-700">
                             <span class="flex size-10 shrink-0 items-center justify-center rounded-full bg-ink text-xs font-semibold text-paper dark:bg-paper dark:text-ink">{{ $user->initials() }}</span>
                             <div class="min-w-0 flex-1">
-                                <p class="font-medium">{{ $user->name }}</p>
+                                <p class="font-medium"><x-lms.student-name :student="$user" /></p>
                                 <p class="truncate text-sm text-dust" dir="ltr">{{ $user->email }}</p>
                             </div>
                             <span class="text-sm">{{ $user->account_type->label() }}@if ($user->isStaff() && $user->role) · {{ app()->getLocale() === 'ar' ? $user->role->name_ar : $user->role->name_en }}@endif</span>

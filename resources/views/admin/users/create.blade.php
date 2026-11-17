@@ -11,6 +11,7 @@
         <x-academy.panel>
             <form method="POST" action="{{ route('admin.users.store') }}" class="space-y-5">
                 @csrf
+                <x-academy.field name="student_number" :label="__('Student number')" dir="ltr" maxlength="32" :hint="__('For student accounts.')" />
                 <x-academy.field name="name" :label="__('Full name')" required maxlength="255" />
                 <x-academy.field name="email" type="email" :label="__('Email')" dir="ltr" required maxlength="255" />
                 <x-academy.field name="account_type" type="select" :label="__('Account type')" required

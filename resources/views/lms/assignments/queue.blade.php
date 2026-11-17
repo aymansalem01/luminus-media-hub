@@ -16,7 +16,7 @@
                 @php($entry = $graded->get($submission->assignment->grade_item_id.'-'.$submission->student_id))
                 <li class="flex flex-wrap items-center gap-4 px-5 py-4">
                     <span class="min-w-0 flex-1">
-                        <span class="block font-medium">{{ $submission->student->name }}</span>
+                        <x-lms.student-name :student="$submission->student" class="font-medium" />
                         <span class="block truncate text-sm text-dust">{{ $submission->assignment->course->code }} · {{ $submission->assignment->title }}</span>
                     </span>
                     <span class="scm-label text-dust" dir="ltr">{{ $submission->submitted_at->format('j M · H:i') }}</span>

@@ -291,7 +291,7 @@ class QuizController extends Controller
 
         return view('lms.quizzes.results', [
             'course' => $course, 'quiz' => $quiz, 'canTeach' => true,
-            'students' => $course->students()->orderBy('name')->get(),
+            'students' => $course->students()->orderByRaw('student_number is null')->orderBy('student_number')->orderBy('name')->get(),
             'attempts' => $attempts,
             'entries' => GradeEntry::where('grade_item_id', $quiz->grade_item_id)->get()->keyBy('student_id'),
         ]);

@@ -19,7 +19,7 @@
 @endphp
 
 @section('content')
-    <x-lms.header :title="$submission->student->name" :eyebrow="$assignment->title" :back="route('lms.assignment', [$course, $assignment])" :back-label="__('Submissions')">
+    <x-lms.header :title="trim($submission->student->student_number.' '.$submission->student->name)" :eyebrow="$assignment->title" :back="route('lms.assignment', [$course, $assignment])" :back-label="__('Submissions')">
         <x-slot:description><span class="scm-label" dir="ltr">{{ __('Submitted :when', ['when' => $submission->submitted_at->format('D j M Y · H:i')]) }}</span></x-slot:description>
     </x-lms.header>
 

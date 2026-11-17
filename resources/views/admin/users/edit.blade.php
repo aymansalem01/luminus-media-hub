@@ -18,6 +18,9 @@
             <form method="POST" action="{{ route('admin.users.update', $user) }}" class="space-y-5">
                 @csrf
                 @method('PUT')
+                @unless ($user->isStaff())
+                    <x-academy.field name="student_number" :label="__('Student number')" :value="$user->student_number" dir="ltr" maxlength="32" />
+                @endunless
                 <x-academy.field name="name" :label="__('Full name')" :value="$user->name" required maxlength="255" />
                 <x-academy.field name="email" type="email" :label="__('Email')" :value="$user->email" dir="ltr" required maxlength="255" />
                 @if ($user->isStaff())

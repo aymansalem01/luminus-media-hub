@@ -35,6 +35,7 @@ class UserController extends Controller
             ->with('role')
             ->when($search !== '', fn ($q) => $q->where(fn ($q) => $q
                 ->where('name', 'like', "%{$search}%")
+                ->orWhere('student_number', 'like', "%{$search}%")
                 ->orWhere('email', 'like', "%{$search}%")))
             ->when($type, fn ($q) => $q->where('account_type', $type->value))
             ->orderBy('name')
@@ -59,6 +60,7 @@ class UserController extends Controller
             'name' => ['required', 'string', 'max:255'],
             'email' => ['required', 'email', 'max:255', Rule::unique('users', 'email')],
             'account_type' => ['required', Rule::enum(AccountType::class)],
+            'student_number' => ['nullable', 'string', 'max:32', 'regex:/^[A-Za-z0-9._-]+$/', Rule::unique('users', 'student_number')],
             'staff_role' => ['nullable', 'required_if:account_type,staff', Rule::in([Role::ADMIN, Role::INSTRUCTOR])],
         ]);
 
@@ -67,6 +69,7 @@ class UserController extends Controller
         $user = new User;
         $user->forceFill([
             'name' => $data['name'],
+            'student_number' => filled($data['student_number'] ?? null) ? $data['student_number'] : null,
             'email' => Str::lower($data['email']),
             'account_type' => $type,
             'role_id' => $this->roleFor($type, $data['staff_role'] ?? null),
@@ -99,6 +102,7 @@ class UserController extends Controller
         $data = $request->validate([
             'name' => ['required', 'string', 'max:255'],
             'email' => ['required', 'email', 'max:255', Rule::unique('users', 'email')->ignore($user->id)],
+            'student_number' => ['nullable', 'string', 'max:32', 'regex:/^[A-Za-z0-9._-]+$/', Rule::unique('users', 'student_number')->ignore($user->id)],
             'staff_role' => [Rule::requiredIf($user->isStaff()), 'nullable', Rule::in([Role::ADMIN, Role::INSTRUCTOR])],
         ]);
 
@@ -109,6 +113,7 @@ class UserController extends Controller
         $email = Str::lower($data['email']);
         $user->forceFill([
             'name' => $data['name'],
+            'student_number' => filled($data['student_number'] ?? null) ? $data['student_number'] : null,
             'email' => $email,
             'role_id' => $this->roleFor($user->account_type, $data['staff_role'] ?? null),
         ]);
