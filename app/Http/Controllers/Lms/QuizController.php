@@ -173,6 +173,7 @@ class QuizController extends Controller
             'course' => $course, 'quiz' => $quiz->loadCount('questions')->load('questions'), 'canTeach' => false,
             'attempts' => $attempts, 'open' => $attempts->first(fn (QuizAttempt $a) => ! $a->isSubmitted()),
             'attemptsLeft' => $quiz->attemptsLeft($user),
+            'isPreview' => ! $course->hasStudent($user),
             'released' => GradeEntry::where('grade_item_id', $quiz->grade_item_id)->where('student_id', $user->id)->whereNotNull('released_at')->exists(),
         ]);
     }

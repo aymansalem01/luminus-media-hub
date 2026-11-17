@@ -73,7 +73,9 @@
 
             <x-academy.panel :title="$submission ? __('Your submission') : __('Submit your work')"
                 :description="$submission ? __('Submitted :when', ['when' => $submission->submitted_at->format('D j M Y · H:i')]) : null">
-                @if ($entry)
+                @if ($isPreview)
+                    <p class="rounded-xl bg-paper-200/60 px-4 py-3 text-sm text-dust dark:bg-ink-700">{{ __('Students hand in their work here. In student view you can see the page, but not submit.') }}</p>
+                @elseif ($entry)
                     @if (filled($submission?->text)) <div class="whitespace-pre-line leading-loose" dir="auto">{{ $submission->text }}</div> @endif
                     @if ($submission?->link_url) <a href="{{ $submission->link_url }}" target="_blank" rel="noopener noreferrer" class="mt-3 block text-signal underline" dir="ltr">{{ $submission->link_url }}</a> @endif
                     @if ($submission?->file_path) <a href="{{ route('lms.assignments.file', [$course, $assignment, $submission]) }}" class="scm-btn-ghost mt-4">{{ $submission->file_name }}</a> @endif

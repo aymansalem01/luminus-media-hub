@@ -33,7 +33,9 @@
             <p class="scm-label text-dust" dir="ltr">{{ __('Due') }} {{ $quiz->due_at->format('D j M Y · H:i') }}</p>
         @endif
 
-        @if ($open)
+        @if ($isPreview)
+            <p class="rounded-2xl bg-paper-50 px-5 py-4 text-center text-dust ring-1 ring-paper-200 dark:bg-ink-800 dark:ring-ink-700">{{ __('Students start the quiz here. In student view you can see the page, but not take the quiz.') }}</p>
+        @elseif ($open)
             <a href="{{ route('lms.quizzes.take', [$course, $quiz, $open]) }}" class="scm-btn-primary w-full !py-3">{{ __('Continue your attempt') }}</a>
         @elseif ($attemptsLeft === null || $attemptsLeft > 0)
             <form method="POST" action="{{ route('lms.quizzes.start', [$course, $quiz]) }}"

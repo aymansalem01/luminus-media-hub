@@ -7,6 +7,7 @@ use App\Models\Lms\Assignment;
 use App\Models\Lms\Course;
 use App\Models\Lms\GradeEntry;
 use App\Models\Lms\Submission;
+use App\Support\LmsViewMode;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Gate;
@@ -48,7 +49,7 @@ class AssignmentController extends Controller
     public function queue(Request $request): View
     {
         $user = $request->user();
-        abort_unless($user->group() === 'school' && ($user->isAdmin() || $user->isInstructor()), 403);
+        abort_unless($user->group() === 'school' && LmsViewMode::role($user) !== 'student', 403);
 
         $submissions = Submission::query()
             ->whereHas('assignment', fn ($q) => $q->whereIn('course_id', Course::query()->visibleTo($user)->select('id')))
@@ -155,6 +156,7 @@ class AssignmentController extends Controller
             'course' => $course, 'assignment' => $assignment, 'canTeach' => false,
             'submission' => $assignment->submissions()->where('student_id', $user->id)->first(),
             'entry' => $entry,
+            'isPreview' => ! $course->hasStudent($user),
         ]);
     }
 

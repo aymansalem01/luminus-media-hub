@@ -4,10 +4,14 @@ namespace App\Policies;
 
 use App\Models\Lms\Course;
 use App\Models\User;
+use App\Support\LmsViewMode;
 
 /**
  * Every LMS permission is decided here, on the server.
  * Hiding a button is never the protection.
+ *
+ * Staff in "student view" or "view as instructor" are judged as that role
+ * (see LmsViewMode), so a view only ever takes permissions away.
  */
 class LmsCoursePolicy
 {
@@ -20,11 +24,14 @@ class LmsCoursePolicy
     }
 
     /**
-     * Open the course: admins, its instructors, and enrolled students once it is published.
+     * Open the course: its staff (also while previewing it in a view), and
+     * enrolled students once it is published.
      */
     public function view(User $user, Course $course): bool
     {
-        return $this->teach($user, $course) || ($course->isPublished() && $course->hasStudent($user));
+        $isStaff = $user->isAdmin() || ($user->isInstructor() && $course->isTaughtBy($user));
+
+        return $isStaff || ($course->isPublished() && $course->hasStudent($user));
     }
 
     /**
@@ -33,7 +40,11 @@ class LmsCoursePolicy
      */
     public function teach(User $user, Course $course): bool
     {
-        return $user->isAdmin() || ($user->isInstructor() && $course->isTaughtBy($user));
+        return match (LmsViewMode::role($user)) {
+            'admin' => true,
+            'instructor' => $course->isTaughtBy($user),
+            default => false,
+        };
     }
 
     /**
@@ -41,6 +52,6 @@ class LmsCoursePolicy
      */
     public function administer(User $user): bool
     {
-        return $user->isAdmin();
+        return LmsViewMode::role($user) === 'admin';
     }
 }

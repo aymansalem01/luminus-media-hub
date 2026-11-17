@@ -10,6 +10,7 @@ use App\Models\Lms\LiveSession;
 use App\Models\Lms\Program;
 use App\Models\Lms\Submission;
 use App\Models\User;
+use App\Support\LmsViewMode;
 use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -36,7 +37,7 @@ class CourseController extends Controller
 
         $courses = $this->myCourses($user);
         $upcoming = $this->sessions($courses)->reject->hasEnded()->take(5);
-        $role = $user->isAdmin() ? 'admin' : ($user->isInstructor() ? 'instructor' : 'student');
+        $role = LmsViewMode::role($user);
 
         // Assignment and grade numbers arrive with the assignments part.
         $stats = match ($role) {
@@ -138,6 +139,27 @@ class CourseController extends Controller
         $session->delete();
 
         return back()->with('success', __('Live class deleted.'));
+    }
+
+    /**
+     * Switch student view or instructor view on or off. Only ever a lower role:
+     * an instructor can take student view, an admin either.
+     */
+    public function viewMode(Request $request): RedirectResponse
+    {
+        $user = $request->user();
+        $mode = (string) $request->input('mode');
+
+        if ($mode === 'exit') {
+            $request->session()->forget(LmsViewMode::SESSION);
+
+            return back();
+        }
+
+        abort_unless(in_array($mode, LmsViewMode::available($user), true), 403);
+        $request->session()->put(LmsViewMode::SESSION, $mode);
+
+        return back();
     }
 
     // ── helpers ──────────────────────────────────────────────────────────

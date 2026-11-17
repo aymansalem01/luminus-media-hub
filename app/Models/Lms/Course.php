@@ -4,6 +4,7 @@ namespace App\Models\Lms;
 
 use App\Models\Concerns\HasTranslations;
 use App\Models\User;
+use App\Support\LmsViewMode;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
@@ -35,14 +36,15 @@ class Course extends Model
     }
 
     /**
-     * Courses a person may open: all for admins, taught ones for instructors,
-     * published enrolled ones for students.
+     * Courses listed for a person: all for admins, taught ones for instructors,
+     * published enrolled ones for students. Staff previewing in student view
+     * or instructor view see the courses they teach.
      *
      * @param  Builder<Course>  $query
      */
     public function scopeVisibleTo(Builder $query, User $user): void
     {
-        if ($user->isAdmin()) {
+        if (LmsViewMode::role($user) === 'admin') {
             return;
         }
 

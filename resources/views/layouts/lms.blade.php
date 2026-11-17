@@ -5,7 +5,9 @@
     $locale = app()->getLocale();
     $isArabic = $locale === 'ar';
     $user = auth()->user();
-    $role = $user->isAdmin() ? 'admin' : ($user->isInstructor() ? 'instructor' : 'student');
+    $role = \App\Support\LmsViewMode::role($user);
+    $viewMode = \App\Support\LmsViewMode::current($user);
+    $canSwitch = \App\Support\LmsViewMode::available($user);
 
     // [route name or null when the page is not built yet, label, icon path, active pattern]
     $icons = [
@@ -112,6 +114,24 @@
                 @endif
             @endforeach
 
+            @if ($canSwitch && ! $viewMode)
+                <div class="mt-4 border-t border-white/10 pt-4">
+                    <p class="scm-label px-3 pb-2 text-dust">{{ __('View') }}</p>
+                    @foreach ($canSwitch as $mode)
+                        <form method="POST" action="{{ route('lms.view-mode') }}">
+                            @csrf
+                            <input type="hidden" name="mode" value="{{ $mode }}">
+                            <button type="submit" class="{{ $item }} w-full text-amber-300 hover:bg-amber-400/10">
+                                <svg class="size-4 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                                    <path d="{{ $mode === 'student' ? 'M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8zM12 15a3 3 0 100-6 3 3 0 000 6z' : 'M12 3l10 5-10 5L2 8zM6 10.5V16c0 1.5 3 3 6 3s6-1.5 6-3v-5.5' }}"/>
+                                </svg>
+                                <span>{{ $mode === 'student' ? __('View as student') : __('View as instructor') }}</span>
+                            </button>
+                        </form>
+                    @endforeach
+                </div>
+            @endif
+
             <div class="mt-4 border-t border-white/10 pt-4">
                 <p class="scm-label px-3 pb-2 text-dust">{{ __('Account') }}</p>
                 <a href="{{ route('profile.edit') }}" class="{{ $item }} text-dust-light hover:bg-white/5 hover:text-paper">
@@ -175,6 +195,19 @@
     </aside>
 
     <div class="lg:ps-64">
+        @if ($viewMode)
+            <div class="sticky top-14 z-30 flex flex-wrap items-center justify-between gap-3 bg-amber-400 px-4 py-2 text-sm font-medium text-ink lg:top-0" role="status">
+                <span class="flex items-center gap-2">
+                    <svg class="size-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8zM12 15a3 3 0 100-6 3 3 0 000 6z"/></svg>
+                    {{ $viewMode === 'student' ? __('You are viewing the LMS as a student.') : __('You are viewing the LMS as an instructor.') }}
+                </span>
+                <form method="POST" action="{{ route('lms.view-mode') }}">
+                    @csrf
+                    <input type="hidden" name="mode" value="exit">
+                    <button type="submit" class="rounded-lg bg-black/10 px-3 py-1 text-xs font-semibold hover:bg-black/20">{{ __('Exit view') }}</button>
+                </form>
+            </div>
+        @endif
         <main id="main" class="min-h-screen">
             @yield('content')
         </main>
