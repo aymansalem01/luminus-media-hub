@@ -98,7 +98,7 @@ class CourseController extends Controller
         Gate::authorize('view', $course);
 
         return view('lms.course', [
-            'course' => $course->load(['lessons.topics', 'liveSessions', 'instructors', 'program']),
+            'course' => $course->load(['lessons.topics', 'liveSessions', 'instructors', 'programs']),
             'canTeach' => Gate::allows('teach', $course),
             'tab' => $tab,
             'announcements' => Announcement::query()->for(request()->user())->where('course_id', $course->id)->with('author')->latest()->limit(5)->get(),
@@ -206,7 +206,7 @@ class CourseController extends Controller
     /** @return Collection<int, Course> */
     private function myCourses(User $user): Collection
     {
-        return Course::query()->visibleTo($user)->with(['program', 'instructors'])->orderBy('code')->get();
+        return Course::query()->visibleTo($user)->with(['programs', 'instructors'])->orderBy('code')->get();
     }
 
     /**

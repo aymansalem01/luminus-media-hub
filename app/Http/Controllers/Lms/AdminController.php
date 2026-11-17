@@ -22,29 +22,36 @@ use Illuminate\View\View;
 use Symfony\Component\HttpFoundation\StreamedResponse;
 
 /**
- * Admin-only LMS setup: courses, instructors, enrolment, and CSV imports.
+ * Admin-only LMS setup: programs, courses, instructors, enrolment, and CSV imports.
+ * The CSV imports read the college study plan files as they are.
  */
 class AdminController extends Controller
 {
     private const CSV_RULES = ['required', 'file', 'max:2048', 'mimes:csv,txt'];
 
+    private const CODE_PATTERN = '/^[A-Za-z0-9][A-Za-z0-9._-]{0,31}$/';
+
     private const TEMPLATES = [
-        'courses' => "subject_code,title_en,title_ar,program,instructor_emails,status\nFILM101,Introduction to Film,مقدمة في السينما,Film (BA),instructor@example.com,published\nUNI101,Arabic Language,اللغة العربية,University,,published\n",
-        'students' => "student_number,name,email,program,subject_codes\n20261001,Sara Ahmad,sara@example.com,Film (BA),FILM101 UNI101\n",
+        'programs' => "code,name_en,name_ar,qualification,credit_hours,description_en\n6101,Digital Filmmaking,صناعة الأفلام الرقمية,Diploma 2,72,\n",
+        'courses' => "course_code,title_en,title_ar,course_type,credit_hours,prerequisites,programs,instructor_emails,status\n020000991,Arabic 99,العربية 99,university,3,,6101;M253,,draft\n610111401,Film Language,لغة الفيلم,program,3,,6101,instructor@example.com,draft\n610111402,Cinematography,التصوير السينمائي,program,3,610111401,6101,,draft\n",
+        'students' => "student_number,name,email,program,subject_codes\n20261001,Sara Ahmad,sara@example.com,6101,610111401 020000991\n",
     ];
 
     public function index(Request $request): View
     {
         Gate::authorize('administer', Course::class);
 
-        $type = in_array($request->query('type'), ['program', 'university'], true) ? $request->query('type') : null;
+        $type = array_key_exists((string) $request->query('type'), config('lms.requirements')) ? $request->query('type') : null;
+        $programId = $request->integer('program') ?: null;
 
         return view('lms.admin.courses', [
-            'courses' => Course::with('program')->withCount(['students', 'instructors'])
-                ->when($type, fn ($q) => $q->where('is_university_requirement', $type === 'university'))
+            'courses' => Course::with('programs')->withCount(['students', 'instructors'])
+                ->when($type, fn ($q) => $q->where('requirement', $type))
+                ->when($programId, fn ($q) => $q->whereHas('programs', fn ($q) => $q->whereKey($programId)))
                 ->orderBy('code')->get(),
             'programs' => $this->orderedPrograms(),
             'type' => $type,
+            'programId' => $programId,
         ]);
     }
 
@@ -52,7 +59,14 @@ class AdminController extends Controller
     {
         Gate::authorize('administer', Course::class);
 
-        $course = Course::create($this->courseData($request));
+        [$data, $programIds, $prerequisiteIds] = $this->courseData($request);
+        $course = DB::transaction(function () use ($data, $programIds, $prerequisiteIds) {
+            $course = Course::create($data);
+            $course->programs()->sync($programIds);
+            $course->prerequisites()->sync($prerequisiteIds);
+
+            return $course;
+        });
 
         return redirect()->route('lms.admin.course', $course)->with('success', __('Course created.'));
     }
@@ -62,8 +76,8 @@ class AdminController extends Controller
         Gate::authorize('administer', Course::class);
 
         return view('lms.admin.course', [
-            'course' => $course->load(['instructors', 'students']),
-            'programs' => Program::orderBy('name_en')->get(),
+            'course' => $course->load(['instructors', 'students', 'programs', 'prerequisites']),
+            'programs' => $this->orderedPrograms(),
         ]);
     }
 
@@ -71,7 +85,12 @@ class AdminController extends Controller
     {
         Gate::authorize('administer', Course::class);
 
-        $course->update($this->courseData($request, $course));
+        [$data, $programIds, $prerequisiteIds] = $this->courseData($request, $course);
+        DB::transaction(function () use ($course, $data, $programIds, $prerequisiteIds) {
+            $course->update($data);
+            $course->programs()->sync($programIds);
+            $course->prerequisites()->sync($prerequisiteIds);
+        });
 
         return back()->with('success', __('Course updated.'));
     }
@@ -114,9 +133,10 @@ class AdminController extends Controller
     private function orderedPrograms(bool $withCounts = false)
     {
         $order = array_keys(config('lms.qualifications'));
+        $rank = fn (?string $level) => ($i = array_search($level, $order, true)) === false ? 99 : $i;
 
         return Program::query()->when($withCounts, fn ($q) => $q->withCount(['courses', 'students']))->orderBy('name_en')->get()
-            ->sortBy(fn (Program $program) => [array_search($program->qualification, $order, true) === false ? 99 : array_search($program->qualification, $order, true), $program->name_en])
+            ->sortBy(fn (Program $program) => [$rank($program->qualification), $program->translated('name')])
             ->values();
     }
 
@@ -124,12 +144,16 @@ class AdminController extends Controller
     private function programData(Request $request, ?Program $program = null): array
     {
         $data = $request->validate([
+            'code' => ['nullable', 'string', 'regex:'.self::CODE_PATTERN, Rule::unique('lms_programs', 'code')->ignore($program?->id)],
             'qualification' => ['required', Rule::in(array_keys(config('lms.qualifications')))],
-            'name_en' => ['required', 'string', 'max:255', Rule::unique('lms_programs', 'name_en')->where('qualification', $request->input('qualification'))->ignore($program?->id)],
-            'name_ar' => ['required', 'string', 'max:255'],
+            'credit_hours' => ['nullable', 'integer', 'min:1', 'max:400'],
+            'name_en' => ['nullable', 'required_without:name_ar', 'string', 'max:255', Rule::unique('lms_programs', 'name_en')->where('qualification', $request->input('qualification'))->ignore($program?->id)],
+            'name_ar' => ['nullable', 'required_without:name_en', 'string', 'max:255'],
             'description_en' => ['nullable', 'string', 'max:2000'],
             'description_ar' => ['nullable', 'string', 'max:2000'],
         ]);
+        $data['name_en'] ??= '';
+        $data['name_ar'] ??= '';
 
         return $data;
     }
@@ -177,48 +201,164 @@ class AdminController extends Controller
     }
 
     /**
-     * Courses CSV: code, title_en, title_ar, program, instructor_emails, status.
-     * Existing codes are updated; new ones are created.
+     * Programs CSV, as the study plan export writes it: code, name, description
+     * (credit hours are read from "72 credit hours" in it). Also accepted:
+     * name_en, name_ar, qualification, credit_hours. A known code is updated.
      */
-    public function importCourses(Request $request): RedirectResponse
+    public function importPrograms(Request $request): RedirectResponse
     {
         Gate::authorize('administer', Course::class);
         $request->validate(['file' => self::CSV_RULES]);
 
-        $csv = CsvReader::read($request->file('file')->getRealPath(), ['title_en', 'title_ar']);
-        if ($csv['error']) {
-            return back()->withErrors(['file' => $csv['error']]);
+        $csv = CsvReader::read($request->file('file')->getRealPath(), []);
+        if ($error = $csv['error'] ?? $this->missingColumns($csv['rows'], [['name', 'name_en', 'name_ar']])) {
+            return back()->withErrors(['file' => $error]);
         }
 
         $report = ['created' => 0, 'updated' => 0, 'problems' => []];
 
         DB::transaction(function () use ($csv, &$report) {
             foreach ($csv['rows'] as $line => $row) {
-                $code = Str::upper($row['subject_code'] ?? $row['code'] ?? '');
-                if (! preg_match('/^[A-Z0-9][A-Z0-9._-]{1,31}$/', $code) || $row['title_en'] === '' || $row['title_ar'] === '') {
-                    $report['problems'][] = __('Line :line: the subject code and both titles are required.', ['line' => $line]);
+                $code = trim($row['code'] ?? '');
+                [$nameEn, $nameAr] = $this->splitByLanguage($row['name'] ?? '', $row['name_en'] ?? '', $row['name_ar'] ?? '');
+                if (($nameEn === '' && $nameAr === '') || ($code !== '' && ! preg_match(self::CODE_PATTERN, $code))) {
+                    $report['problems'][] = __('Line :line: a name is required, and the code may use only letters, numbers, dots and dashes.', ['line' => $line]);
 
                     continue;
                 }
 
-                $programText = trim($row['program'] ?? '');
-                $isUniversity = in_array(Str::lower($programText), ['university', 'university requirement', 'متطلب جامعة', 'الجامعة'], true);
-                $program = null;
-                if ($programText !== '' && ! $isUniversity) {
-                    $program = Program::findForImport($programText);
-                    if (! $program) {
-                        $report['problems'][] = __('Line :line: no single program matches :program. Add the level, for example "Film (BA)".', ['line' => $line, 'program' => $programText]);
+                $program = $code !== '' ? Program::firstOrNew(['code' => $code]) : (Program::findForImport($nameEn ?: $nameAr) ?? new Program);
+                if ($nameEn !== '') {
+                    $program->name_en = mb_substr($nameEn, 0, 255);
+                }
+                if ($nameAr !== '') {
+                    $program->name_ar = mb_substr($nameAr, 0, 255);
+                }
+                $program->name_en ??= '';
+                $program->name_ar ??= '';
+
+                $description = $row['description_en'] ?? $row['description'] ?? '';
+                if ($description !== '') {
+                    $program->description_en = mb_substr($description, 0, 2000);
+                }
+                if (($row['description_ar'] ?? '') !== '') {
+                    $program->description_ar = mb_substr($row['description_ar'], 0, 2000);
+                }
+
+                $hours = $row['credit_hours'] ?? (preg_match('/(\d{1,3})\s*credit\s*hours?/i', $description, $m) ? $m[1] : '');
+                if (ctype_digit((string) $hours) && (int) $hours > 0 && (int) $hours <= 400) {
+                    $program->credit_hours = (int) $hours;
+                }
+
+                if (($row['qualification'] ?? '') !== '') {
+                    $level = $this->qualificationFromText($row['qualification']);
+                    if ($level) {
+                        $program->qualification = $level;
+                    } else {
+                        $report['problems'][] = __('Line :line: unknown qualification :value.', ['line' => $line, 'value' => $row['qualification']]);
                     }
                 }
 
-                $course = Course::updateOrCreate(['code' => $code], [
-                    'title_en' => mb_substr($row['title_en'], 0, 255),
-                    'title_ar' => mb_substr($row['title_ar'], 0, 255),
-                    'program_id' => $program?->id,
-                    'is_university_requirement' => $isUniversity,
-                    'status' => ($row['status'] ?? '') === Course::STATUS_PUBLISHED ? Course::STATUS_PUBLISHED : Course::STATUS_DRAFT,
-                ]);
-                $report[$course->wasRecentlyCreated ? 'created' : 'updated']++;
+                $isNew = ! $program->exists;
+                $program->save();
+                $report[$isNew ? 'created' : 'updated']++;
+            }
+
+            $unset = Program::whereNull('qualification')->count();
+            if ($unset > 0) {
+                $report['problems'][] = trans_choice('{1} One program has no qualification level yet. Set it below.|[2,*] :count programs have no qualification level yet. Set them below.', $unset, ['count' => $unset]);
+            }
+        });
+
+        return back()->with('import', $report + ['title' => __('Programs import')]);
+    }
+
+    /**
+     * Courses CSV. Reads the study plan export as it is (course_code, title,
+     * course_type, credit_hours, prerequisites, programs) and the older layout
+     * (subject_code, title_en, title_ar, program, instructor_emails, status).
+     * Existing codes are updated; new ones are created as drafts.
+     */
+    public function importCourses(Request $request): RedirectResponse
+    {
+        Gate::authorize('administer', Course::class);
+        $request->validate(['file' => self::CSV_RULES]);
+
+        $csv = CsvReader::read($request->file('file')->getRealPath(), []);
+        if ($error = $csv['error'] ?? $this->missingColumns($csv['rows'], [['course_code', 'subject_code', 'code'], ['title', 'title_en', 'title_ar', 'course_name']])) {
+            return back()->withErrors(['file' => $error]);
+        }
+
+        $report = ['created' => 0, 'updated' => 0, 'problems' => []];
+
+        DB::transaction(function () use ($csv, &$report) {
+            $prerequisites = [];
+
+            foreach ($csv['rows'] as $line => $row) {
+                $code = Str::upper($row['course_code'] ?? $row['subject_code'] ?? $row['code'] ?? '');
+                $title = preg_replace('/^'.preg_quote($code, '/').'\s*[-–:]\s*/iu', '', $row['title'] ?? $row['course_name'] ?? '');
+                [$titleEn, $titleAr] = $this->splitByLanguage($title, $row['title_en'] ?? '', $row['title_ar'] ?? '');
+
+                if (! preg_match(self::CODE_PATTERN, $code) || ($titleEn === '' && $titleAr === '')) {
+                    $report['problems'][] = __('Line :line: the subject code and a title are required.', ['line' => $line]);
+
+                    continue;
+                }
+
+                // What kind of requirement: course_type, or "University" in the old program column.
+                $typeText = $row['course_type'] ?? $row['requirement'] ?? '';
+                $legacyProgram = trim($row['program'] ?? '');
+                $requirement = $typeText !== '' ? Course::requirementFromText($typeText) : Course::requirementFromText($legacyProgram);
+                if ($typeText !== '' && ! $requirement) {
+                    $report['problems'][] = __('Line :line: unknown course type :value; it was saved as a program requirement.', ['line' => $line, 'value' => $typeText]);
+                }
+                $requirement ??= Course::REQUIREMENT_PROGRAM;
+
+                $course = Course::firstOrNew(['code' => $code]);
+                $isNew = ! $course->exists;
+                if ($titleEn !== '' || $isNew) {
+                    $course->title_en = mb_substr($titleEn, 0, 255);
+                }
+                if ($titleAr !== '' || $isNew) {
+                    $course->title_ar = mb_substr($titleAr, 0, 255);
+                }
+                foreach (['description_en', 'description_ar'] as $field) {
+                    if (($row[$field] ?? '') !== '') {
+                        $course->{$field} = mb_substr($row[$field], 0, 5000);
+                    }
+                }
+                if ($typeText !== '' || $legacyProgram !== '' || $isNew) {
+                    $course->requirement = $requirement;
+                }
+                $hours = $row['credit_hours'] ?? '';
+                if (ctype_digit($hours) && (int) $hours <= 60) {
+                    $course->credit_hours = (int) $hours;
+                }
+                if (array_key_exists('status', $row) || $isNew) {
+                    $course->status = ($row['status'] ?? '') === Course::STATUS_PUBLISHED ? Course::STATUS_PUBLISHED : Course::STATUS_DRAFT;
+                }
+                $course->save();
+                $report[$isNew ? 'created' : 'updated']++;
+
+                // Programs: "M253;6101" (codes or names), or one name in the old program column.
+                $programTexts = array_key_exists('programs', $row)
+                    ? array_values(array_filter(array_map('trim', preg_split('/[;|]+/', $row['programs']) ?: [])))
+                    : ($legacyProgram !== '' && ! Course::requirementFromText($legacyProgram) ? [$legacyProgram] : null);
+                if ($programTexts !== null) {
+                    $ids = [];
+                    foreach ($programTexts as $text) {
+                        if ($program = Program::findForImport($text)) {
+                            $ids[] = $program->id;
+                        } else {
+                            $report['problems'][] = __('Line :line: no single program matches :program. Use its code, or add the level, for example "Film (BA)".', ['line' => $line, 'program' => $text]);
+                        }
+                    }
+                    $course->programs()->sync($ids);
+                }
+
+                if (array_key_exists('prerequisites', $row)) {
+                    $prerequisites[$line] = [$course, array_map(fn ($c) => Str::upper($c), CsvReader::list($row['prerequisites']))];
+                }
 
                 foreach (CsvReader::list($row['instructor_emails'] ?? '') as $email) {
                     $instructor = User::where('email', Str::lower($email))->where('account_type', AccountType::Staff->value)->first();
@@ -229,34 +369,53 @@ class AdminController extends Controller
                     }
                 }
             }
+
+            // Prerequisites last, so a course may need one listed further down the file.
+            $known = Course::pluck('id', 'code');
+            foreach ($prerequisites as $line => [$course, $codes]) {
+                $ids = [];
+                foreach ($codes as $code) {
+                    $id = $known[$code] ?? null;
+                    if ($id && $id !== $course->id) {
+                        $ids[] = $id;
+                    } else {
+                        $report['problems'][] = __('Line :line: prerequisite :code is not a course in the LMS.', ['line' => $line, 'code' => $code]);
+                    }
+                }
+                $course->prerequisites()->sync($ids);
+            }
         });
 
         return back()->with('import', $report + ['title' => __('Courses import')]);
     }
 
     /**
-     * Student list CSV: student_number, name, email, program, subject_codes. Creates college student
+     * Student list CSV: email and name (or full_name), plus optional
+     * student_number, program and subject_codes. Creates college student
      * accounts that don't exist yet (each gets a set-password email) and
-     * enrols everyone in the listed courses.
+     * enrols everyone in the listed courses. A program chosen on the form
+     * applies to rows that don't name one.
      */
     public function importStudents(Request $request): RedirectResponse
     {
         Gate::authorize('administer', Course::class);
-        $request->validate(['file' => self::CSV_RULES]);
+        $request->validate(['file' => self::CSV_RULES, 'program_id' => ['nullable', 'integer', Rule::exists('lms_programs', 'id')]]);
 
-        $csv = CsvReader::read($request->file('file')->getRealPath(), ['name', 'email']);
-        if ($csv['error']) {
-            return back()->withErrors(['file' => $csv['error']]);
+        $csv = CsvReader::read($request->file('file')->getRealPath(), ['email']);
+        if ($error = $csv['error'] ?? $this->missingColumns($csv['rows'], [['name', 'full_name']])) {
+            return back()->withErrors(['file' => $error]);
         }
 
+        $formProgram = $request->filled('program_id') ? Program::find($request->integer('program_id')) : null;
         $courses = Course::pluck('id', 'code');
         $report = ['created' => 0, 'updated' => 0, 'problems' => []];
         $newUsers = [];
 
-        DB::transaction(function () use ($csv, $courses, &$report, &$newUsers) {
+        DB::transaction(function () use ($csv, $courses, $formProgram, &$report, &$newUsers) {
             foreach ($csv['rows'] as $line => $row) {
                 $email = Str::lower($row['email']);
-                if ($row['name'] === '' || ! filter_var($email, FILTER_VALIDATE_EMAIL) || strlen($email) > 255) {
+                $name = $row['name'] ?? $row['full_name'] ?? '';
+                if ($name === '' || ! filter_var($email, FILTER_VALIDATE_EMAIL) || strlen($email) > 255) {
                     $report['problems'][] = __('Line :line: a name and a valid email are required.', ['line' => $line]);
 
                     continue;
@@ -288,7 +447,7 @@ class AdminController extends Controller
                 if (! $user) {
                     $user = new User;
                     $user->forceFill([
-                        'name' => mb_substr($row['name'], 0, 255),
+                        'name' => mb_substr($name, 0, 255),
                         'student_number' => $number !== '' ? $number : null,
                         'email' => $email,
                         'account_type' => AccountType::SchoolStudent,
@@ -304,13 +463,15 @@ class AdminController extends Controller
                     $report['updated']++;
                 }
 
+                $program = $formProgram;
                 if (($row['program'] ?? '') !== '') {
                     $program = Program::findForImport($row['program']);
-                    if ($program) {
-                        $user->forceFill(['lms_program_id' => $program->id])->save();
-                    } else {
-                        $report['problems'][] = __('Line :line: no single program matches :program. Add the level, for example "Film (BA)".', ['line' => $line, 'program' => $row['program']]);
+                    if (! $program) {
+                        $report['problems'][] = __('Line :line: no single program matches :program. Use its code, or add the level, for example "Film (BA)".', ['line' => $line, 'program' => $row['program']]);
                     }
+                }
+                if ($program) {
+                    $user->forceFill(['lms_program_id' => $program->id])->save();
                 }
 
                 foreach (CsvReader::list($row['subject_codes'] ?? $row['course_codes'] ?? '') as $code) {
@@ -331,27 +492,82 @@ class AdminController extends Controller
         return back()->with('import', $report + ['title' => __('Student list import')]);
     }
 
-    /** @return array<string, mixed> */
+    /**
+     * @param  array<int, array<string, string>>  $rows
+     * @param  array<int, array<int, string>>  $groups  each group needs at least one of its columns
+     */
+    private function missingColumns(array $rows, array $groups): ?string
+    {
+        $first = reset($rows);
+        if ($first === false) {
+            return null;
+        }
+        foreach ($groups as $group) {
+            if (! array_intersect($group, array_keys($first))) {
+                return __('Missing columns: :columns', ['columns' => implode(' / ', $group)]);
+            }
+        }
+
+        return null;
+    }
+
+    /**
+     * A single "title" column holds English or Arabic; put it on the right side.
+     *
+     * @return array{0: string, 1: string} [english, arabic]
+     */
+    private function splitByLanguage(string $single, string $english, string $arabic): array
+    {
+        $single = trim($single);
+        if ($single !== '') {
+            preg_match('/\p{Arabic}/u', $single) ? $arabic = $arabic ?: $single : $english = $english ?: $single;
+        }
+
+        return [trim($english), trim($arabic)];
+    }
+
+    private function qualificationFromText(string $text): ?string
+    {
+        $text = Str::lower(trim($text));
+        foreach (config('lms.qualifications') as $key => $labels) {
+            if (in_array($text, array_map(fn ($label) => Str::lower($label), [$key, $labels['en'], $labels['ar'], $labels['short']]), true)) {
+                return $key;
+            }
+        }
+
+        return null;
+    }
+
+    /** @return array{0: array<string, mixed>, 1: array<int, int>, 2: array<int, int>} course fields, program ids, prerequisite ids */
     private function courseData(Request $request, ?Course $course = null): array
     {
         $data = $request->validate([
-            'code' => ['required', 'string', 'max:32', 'regex:/^[A-Za-z0-9][A-Za-z0-9._-]+$/', Rule::unique('lms_courses', 'code')->ignore($course?->id)],
+            'code' => ['required', 'string', 'max:32', 'regex:'.self::CODE_PATTERN, Rule::unique('lms_courses', 'code')->ignore($course?->id)],
             'intake' => ['nullable', 'string', 'max:100'],
-            'title_en' => ['required', 'string', 'max:255'],
-            'title_ar' => ['required', 'string', 'max:255'],
+            'title_en' => ['nullable', 'required_without:title_ar', 'string', 'max:255'],
+            'title_ar' => ['nullable', 'required_without:title_en', 'string', 'max:255'],
             'description_en' => ['nullable', 'string', 'max:5000'],
             'description_ar' => ['nullable', 'string', 'max:5000'],
-            'program_id' => ['nullable', 'integer', Rule::exists('lms_programs', 'id')],
-            'is_university_requirement' => ['nullable', 'boolean'],
+            'requirement' => ['required', Rule::in(array_keys(config('lms.requirements')))],
+            'credit_hours' => ['nullable', 'integer', 'min:0', 'max:60'],
+            'program_ids' => ['nullable', 'array'],
+            'program_ids.*' => ['integer', Rule::exists('lms_programs', 'id')],
+            'prerequisite_codes' => ['nullable', 'string', 'max:500'],
             'status' => ['required', Rule::in([Course::STATUS_DRAFT, Course::STATUS_PUBLISHED])],
         ]);
         $data['code'] = Str::upper($data['code']);
-        $data['is_university_requirement'] = (bool) ($data['is_university_requirement'] ?? false);
-        if ($data['is_university_requirement']) {
-            // A university requirement belongs to no single program.
-            $data['program_id'] = null;
+        $data['title_en'] ??= '';
+        $data['title_ar'] ??= '';
+
+        $codes = array_map(fn ($c) => Str::upper($c), CsvReader::list($data['prerequisite_codes'] ?? ''));
+        $found = Course::whereIn('code', $codes)->when($course, fn ($q) => $q->whereKeyNot($course->id))->pluck('id', 'code');
+        if ($missing = array_diff($codes, $found->keys()->all())) {
+            throw \Illuminate\Validation\ValidationException::withMessages(['prerequisite_codes' => __('These codes are not courses in the LMS: :codes', ['codes' => implode(', ', $missing)])]);
         }
 
-        return $data;
+        $programIds = array_map('intval', $data['program_ids'] ?? []);
+        unset($data['program_ids'], $data['prerequisite_codes']);
+
+        return [$data, $programIds, $found->values()->all()];
     }
 }

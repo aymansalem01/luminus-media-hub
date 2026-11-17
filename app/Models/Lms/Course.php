@@ -7,7 +7,6 @@ use App\Models\User;
 use App\Support\LmsViewMode;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
-use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\BelongsToMany;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 
@@ -28,11 +27,58 @@ class Course extends Model
 
     protected $table = 'lms_courses';
 
-    protected $fillable = ['program_id', 'is_university_requirement', 'code', 'intake', 'title_en', 'title_ar', 'description_en', 'description_ar', 'status'];
+    public const REQUIREMENT_UNIVERSITY = 'university';
+
+    public const REQUIREMENT_FACULTY = 'faculty';
+
+    public const REQUIREMENT_PROGRAM = 'program';
+
+    protected $fillable = ['requirement', 'credit_hours', 'code', 'intake', 'title_en', 'title_ar', 'description_en', 'description_ar', 'status'];
+
+    protected $attributes = ['requirement' => self::REQUIREMENT_PROGRAM];
 
     protected function casts(): array
     {
-        return ['is_university_requirement' => 'boolean'];
+        return ['credit_hours' => 'integer'];
+    }
+
+    /** @return array<string, string> requirement key → label in the current language */
+    public static function requirementOptions(): array
+    {
+        $locale = app()->getLocale() === 'ar' ? 'ar' : 'en';
+
+        return collect(config('lms.requirements'))->map(fn ($kind) => $kind[$locale])->all();
+    }
+
+    /** The requirement key a CSV word stands for ("sae_core" → faculty), or null. */
+    public static function requirementFromText(string $text): ?string
+    {
+        $text = mb_strtolower(trim($text));
+        foreach (config('lms.requirements') as $key => $kind) {
+            if ($text === $key || in_array($text, $kind['aliases'], true)) {
+                return $key;
+            }
+        }
+
+        return null;
+    }
+
+    public function requirementLabel(): string
+    {
+        return self::requirementOptions()[$this->requirement] ?? '';
+    }
+
+    public function isUniversityRequirement(): bool
+    {
+        return $this->requirement === self::REQUIREMENT_UNIVERSITY;
+    }
+
+    /** "University requirement" or "Program requirement · 6101, M253" for lists. */
+    public function placementLabel(): string
+    {
+        $codes = $this->programs->map(fn (Program $program) => $program->code ?: $program->translated('name'))->join('، ');
+
+        return $this->requirementLabel().($codes !== '' && ! $this->isUniversityRequirement() ? ' · '.$codes : '');
     }
 
     public function isPublished(): bool
@@ -60,10 +106,21 @@ class Course extends Model
                 ->whereHas('students', fn (Builder $q) => $q->whereKey($user->id))));
     }
 
-    /** @return BelongsTo<Program, $this> */
-    public function program(): BelongsTo
+    /**
+     * The programs whose study plan includes this course. University
+     * requirements are usually in every plan, faculty ones in several.
+     *
+     * @return BelongsToMany<Program, $this>
+     */
+    public function programs(): BelongsToMany
     {
-        return $this->belongsTo(Program::class);
+        return $this->belongsToMany(Program::class, 'lms_course_program', 'course_id', 'program_id');
+    }
+
+    /** @return BelongsToMany<Course, $this> courses a student must pass first */
+    public function prerequisites(): BelongsToMany
+    {
+        return $this->belongsToMany(Course::class, 'lms_course_prerequisites', 'course_id', 'prerequisite_id');
     }
 
     /** @return BelongsToMany<User, $this> */

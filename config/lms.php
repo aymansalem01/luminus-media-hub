@@ -13,4 +13,14 @@ return [
         'diploma_1' => ['en' => 'Diploma (1 year)', 'ar' => 'دبلوم (سنة واحدة)', 'short' => 'Diploma 1'],
     ],
 
+    /*
+    | What kind of requirement a course is in the study plan. "aliases" are
+    | the words a CSV may use in its course_type column.
+    */
+    'requirements' => [
+        'university' => ['en' => 'University requirement', 'ar' => 'متطلب جامعة', 'aliases' => ['university', 'university requirement', 'university requisites', 'متطلب جامعة', 'متطلبات الجامعة']],
+        'faculty' => ['en' => 'Faculty requirement', 'ar' => 'متطلب كلية', 'aliases' => ['faculty', 'faculty requirement', 'faculty requisites', 'core', 'sae_core', 'متطلب كلية', 'متطلبات الكلية']],
+        'program' => ['en' => 'Program requirement', 'ar' => 'متطلب تخصص', 'aliases' => ['program', 'program requirement', 'stream', 'stream requisites', 'major', 'متطلب تخصص', 'متطلبات التخصص']],
+    ],
+
 ];

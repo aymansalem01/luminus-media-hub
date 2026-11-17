@@ -39,12 +39,15 @@ class CourseDuplicator
                 'title_en' => $details['title_en'],
                 'description_ar' => $from->description_ar,
                 'description_en' => $from->description_en,
-                'program_id' => $from->program_id,
-                'is_university_requirement' => $from->is_university_requirement,
+                'requirement' => $from->requirement,
+                'credit_hours' => $from->credit_hours,
                 // Always a draft: the new intake's instructor reviews it before students see it.
                 'status' => Course::STATUS_DRAFT,
             ]);
             $course->forceFill(['copied_from_id' => $from->id])->save();
+            // The new intake sits in the same study plans and needs the same prerequisites.
+            $course->programs()->sync($from->programs()->pluck('lms_programs.id'));
+            $course->prerequisites()->sync($from->prerequisites()->pluck('lms_courses.id'));
             $course->instructors()->sync($from->instructors()->pluck('users.id'));
 
             if ($wants('lessons')) {

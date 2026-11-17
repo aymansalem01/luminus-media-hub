@@ -5,13 +5,14 @@ namespace App\Models\Lms;
 use App\Models\Concerns\HasTranslations;
 use App\Models\User;
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Eloquent\Relations\BelongsToMany;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Support\Str;
 
 /**
- * A college program, such as Film or Audio, at one qualification level
- * (BA, 2-year diploma, 1-year diploma). The same name can exist at
- * several levels, so the level is part of how a program is told apart.
+ * A college program, such as Digital Filmmaking (6101), at one qualification
+ * level (BA, 2-year diploma, 1-year diploma). The official code comes from
+ * the study plan; the same name can exist at several levels.
  */
 class Program extends Model
 {
@@ -19,7 +20,12 @@ class Program extends Model
 
     protected $table = 'lms_programs';
 
-    protected $fillable = ['qualification', 'name_en', 'name_ar', 'description_en', 'description_ar'];
+    protected $fillable = ['code', 'qualification', 'credit_hours', 'name_en', 'name_ar', 'description_en', 'description_ar'];
+
+    protected function casts(): array
+    {
+        return ['credit_hours' => 'integer'];
+    }
 
     /** @return array<string, string> qualification key → label in the current language */
     public static function qualificationOptions(): array
@@ -34,21 +40,29 @@ class Program extends Model
         return self::qualificationOptions()[$this->qualification] ?? null;
     }
 
-    /** "Film · Bachelor (BA)" — the name with its level, as lists show it. */
+    /** "6101 · Digital Filmmaking · Diploma (2 years)" — as lists show it. */
     public function label(): string
     {
-        return collect([$this->translated('name'), $this->qualificationLabel()])->filter()->join(' · ');
+        return collect([$this->code, $this->translated('name'), $this->qualificationLabel()])->filter()->join(' · ');
     }
 
     /**
-     * Find a program from what a CSV cell says: its English or Arabic name,
-     * optionally followed by the level ("Film (BA)", "Film - Diploma 2",
-     * "سينما (بكالوريوس)"). When a name exists at several levels and none is
+     * Find a program from what a CSV cell says: its code ("6101"), its English
+     * or Arabic name, or the name followed by the level ("Film (BA)",
+     * "Film - Diploma 2"). When a name exists at several levels and none is
      * given, there is no single answer, so nothing is returned.
      */
     public static function findForImport(string $text): ?self
     {
         $text = trim($text);
+        if ($text === '') {
+            return null;
+        }
+
+        if ($byCode = self::where('code', $text)->first()) {
+            return $byCode;
+        }
+
         $level = null;
         $name = $text;
 
@@ -77,9 +91,9 @@ class Program extends Model
         return $this->hasMany(User::class, 'lms_program_id');
     }
 
-    /** @return HasMany<Course, $this> */
-    public function courses(): HasMany
+    /** @return BelongsToMany<Course, $this> the courses in this program's study plan */
+    public function courses(): BelongsToMany
     {
-        return $this->hasMany(Course::class);
+        return $this->belongsToMany(Course::class, 'lms_course_program', 'program_id', 'course_id');
     }
 }

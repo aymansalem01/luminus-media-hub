@@ -257,7 +257,7 @@ describe('admin setup and CSV imports', function () {
         $film = Course::where('code', 'FILM101')->firstOrFail();
         expect($film->title_ar)->toBe('مقدمة في السينما')
             ->and($film->isPublished())->toBeTrue()
-            ->and($film->program->name_en)->toBe('Film Production')
+            ->and($film->programs->first()->name_en)->toBe('Film Production')
             ->and($film->isTaughtBy($this->instructor))->toBeTrue()
             ->and(Course::where('code', 'AUD101')->first()->isPublished())->toBeFalse()
             ->and(session('import')['created'])->toBe(2)
@@ -404,7 +404,7 @@ it('reads subject_code and finds programs by name only', function () {
 
     $this->actingAs($this->admin)->post(route('lms.admin.import.courses'), ['file' => csvFile($csv)])->assertSessionHas('import');
 
-    expect(Course::where('code', 'AUD200')->first()->program->name_en)->toBe('Film');
+    expect(Course::where('code', 'AUD200')->first()->programs->first()->name_en)->toBe('Film');
     // The template starts with a byte-order mark so Excel opens the Arabic correctly.
-    expect(ltrim($this->get(route('lms.admin.template', 'courses'))->streamedContent(), "\xEF\xBB\xBF"))->toStartWith('subject_code,');
+    expect(ltrim($this->get(route('lms.admin.template', 'courses'))->streamedContent(), "\xEF\xBB\xBF"))->toStartWith('course_code,');
 });

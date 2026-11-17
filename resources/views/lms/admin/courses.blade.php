@@ -25,13 +25,17 @@
 
         <div class="grid gap-6 lg:grid-cols-2">
             @foreach ([
-                'courses' => [__('Import courses (CSV)'), __('Columns: subject_code, title_en, title_ar, program, instructor_emails, status. Write the program with its level, such as "Film (BA)", or "University" for a university requirement. A subject code that already exists is updated.')],
-                'students' => [__('Import student list (CSV)'), __('Columns: student_number, name, email, program, subject_codes. New students get an account and an email to set their password. Separate several subject codes with a space.')],
+                'courses' => [__('Import courses (CSV)'), __('Takes the study plan courses file as it is: course_code, title, course_type (university, faculty or program), credit_hours, prerequisites, programs (codes separated by ;). Import the programs first. A subject code that already exists is updated; new courses start as drafts.')],
+                'students' => [__('Import student list (CSV)'), __('Columns: email and name (or full_name); student_number, program and subject_codes are optional. New students get an account and an email to set their password.')],
             ] as $type => [$title, $help])
                 <x-academy.panel :title="$title" :description="$help">
                     <form method="POST" action="{{ route('lms.admin.import.'.$type) }}" enctype="multipart/form-data" class="space-y-4">
                         @csrf
                         <input type="file" name="file" accept=".csv,text/csv" required class="block w-full text-sm">
+                        @if ($type === 'students')
+                            <x-academy.field name="program_id" type="select" id="import-program" :label="__('Program for students without one in the file')" :live="false"
+                                :options="['' => '—'] + $programs->mapWithKeys(fn ($program) => [$program->id => $program->label()])->all()" />
+                        @endif
                         @error('file') <p class="text-sm text-signal-600">{{ $message }}</p> @enderror
                         <div class="flex flex-wrap items-center gap-3">
                             <button type="submit" class="scm-btn-primary">{{ __('Import') }}</button>
@@ -52,24 +56,27 @@
                     </form>
                 </x-academy.panel>
 
-                <x-academy.panel :title="__('New program')">
-                    <form method="POST" action="{{ route('lms.admin.programs.store') }}" class="space-y-4">
-                        @csrf
-                        <x-academy.field name="name_ar" :label="__('Name in Arabic')" dir="rtl" required maxlength="255" :live="false" />
-                        <x-academy.field name="name_en" :label="__('Name in English')" dir="ltr" required maxlength="255" :live="false" />
-                        <button type="submit" class="scm-btn-ghost w-full">{{ __('Add program') }}</button>
-                    </form>
-                </x-academy.panel>
+                <a href="{{ route('lms.admin.programs') }}" class="scm-btn-ghost w-full justify-center">{{ __('Programs and their import') }}</a>
             </div>
 
             <section>
                 <div class="flex flex-wrap items-center justify-between gap-3">
                     <h2 class="font-display text-lg font-semibold">{{ __('All courses') }} <span class="scm-label text-dust" dir="ltr">{{ $courses->count() }}</span></h2>
-                    <nav class="flex flex-wrap gap-2 text-sm" aria-label="{{ __('Show') }}">
-                        @foreach (['' => __('All'), 'program' => __('Program courses'), 'university' => __('University requirements')] as $key => $label)
-                            <a href="{{ route('lms.admin.index', $key ? ['type' => $key] : []) }}" @class(['rounded-full px-3 py-1 ring-1', 'bg-signal text-ink ring-signal' => ($type ?? '') === $key, 'ring-paper-200 hover:ring-signal dark:ring-ink-700' => ($type ?? '') !== $key])>{{ $label }}</a>
-                        @endforeach
-                    </nav>
+                    <form method="GET" action="{{ route('lms.admin.index') }}" class="flex flex-wrap items-center gap-2 text-sm" aria-label="{{ __('Show') }}">
+                        <select name="type" onchange="this.form.submit()" class="rounded-full border-0 bg-paper-50 py-1.5 ps-3 pe-8 text-sm ring-1 ring-paper-200 dark:bg-ink-800 dark:ring-ink-700" aria-label="{{ __('Requirement type') }}">
+                            <option value="">{{ __('All requirement types') }}</option>
+                            @foreach (\App\Models\Lms\Course::requirementOptions() as $key => $label)
+                                <option value="{{ $key }}" @selected($type === $key)>{{ $label }}</option>
+                            @endforeach
+                        </select>
+                        <select name="program" onchange="this.form.submit()" class="max-w-64 rounded-full border-0 bg-paper-50 py-1.5 ps-3 pe-8 text-sm ring-1 ring-paper-200 dark:bg-ink-800 dark:ring-ink-700" aria-label="{{ __('Program') }}">
+                            <option value="">{{ __('All programs') }}</option>
+                            @foreach ($programs as $program)
+                                <option value="{{ $program->id }}" @selected($programId === $program->id)>{{ $program->label() }}</option>
+                            @endforeach
+                        </select>
+                        <noscript><button type="submit" class="underline">{{ __('Show') }}</button></noscript>
+                    </form>
                 </div>
                 <ul class="mt-5 divide-y divide-paper-200 overflow-hidden rounded-3xl bg-paper-50 ring-1 ring-paper-200 dark:divide-ink-700 dark:bg-ink-800 dark:ring-ink-700">
                     @forelse ($courses as $course)
@@ -78,7 +85,7 @@
                                 <span class="scm-label w-24 text-signal" dir="ltr">{{ $course->code }}</span>
                                 <span class="min-w-0 flex-1">
                                     <span class="block font-medium">{{ $course->translated('title') }}@if ($course->intake) <span class="ms-2 rounded-full bg-signal/10 px-2 py-0.5 text-xs font-normal text-signal" dir="auto">{{ $course->intake }}</span>@endif</span>
-                                    <span class="text-sm text-dust">{{ $course->is_university_requirement ? __('University requirement') : $course->program?->label() }}</span>
+                                    <span class="text-sm text-dust">{{ $course->placementLabel() }}@if (! is_null($course->credit_hours)) · <span dir="ltr">{{ trans_choice('{0} 0 credit hours|{1} 1 credit hour|[2,*] :count credit hours', $course->credit_hours, ['count' => $course->credit_hours]) }}</span>@endif</span>
                                 </span>
                                 <span class="text-sm text-dust">{{ __(':s students · :i instructors', ['s' => $course->students_count, 'i' => $course->instructors_count]) }}</span>
                                 @unless ($course->isPublished()) <span class="rounded-full bg-paper-200 px-3 py-1 text-xs dark:bg-ink-700">{{ __('Draft') }}</span> @endunless

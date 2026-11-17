@@ -3,7 +3,7 @@
 @section('title', $course->translated('title'))
 
 @section('content')
-    <x-lms.header :title="$course->translated('title')" :eyebrow="$course->code.($course->intake ? ' · '.$course->intake : '').($course->is_university_requirement ? ' · '.__('University requirement') : ($course->program ? ' · '.$course->program->label() : ''))" :back="route('lms.courses')" :back-label="__('My Courses')">
+    <x-lms.header :title="$course->translated('title')" :eyebrow="$course->code.($course->intake ? ' · '.$course->intake : '').' · '.$course->requirementLabel()" :back="route('lms.courses')" :back-label="__('My Courses')">
         <x-lms.course-tabs :course="$course" :can-teach="$canTeach" />
     </x-lms.header>
 

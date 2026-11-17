@@ -307,7 +307,7 @@ XML;
         $program = Program::firstOrFail();
 
         $this->put(route('lms.admin.programs.update', $program), ['qualification' => 'ba', 'name_en' => 'Film', 'name_ar' => 'سينما'])->assertSessionHasNoErrors();
-        $this->get(route('lms.admin.programs'))->assertOk()->assertSee('Film')->assertDontSee('name="code"', false);
+        $this->get(route('lms.admin.programs'))->assertOk()->assertSee('Film')->assertSee('name="code"', false);
         $this->delete(route('lms.admin.programs.destroy', $program));
         expect(Program::count())->toBe(0);
     });

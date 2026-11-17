@@ -37,14 +37,15 @@ class LmsDemoSeeder extends Seeder
         $student = $make('demo.lms.student@hub.test', 'سارة أحمد', AccountType::SchoolStudent, Role::STUDENT);
         $student->forceFill(['student_number' => $student->student_number ?? '20261001'])->save();
 
-        $program = Program::firstOrCreate(['name_en' => 'Film Production'], ['name_ar' => 'الإنتاج السينمائي']);
+        $program = Program::firstOrCreate(['name_en' => 'Film Production'], ['name_ar' => 'الإنتاج السينمائي', 'qualification' => 'diploma_2']);
         $course = Course::updateOrCreate(['code' => 'FILM101'], [
-            'program_id' => $program->id,
+            'requirement' => Course::REQUIREMENT_PROGRAM,
             'title_en' => 'Introduction to Film', 'title_ar' => 'مقدمة في السينما',
             'description_en' => 'The language of cinema: shots, framing, light and sound.',
             'description_ar' => 'لغة السينما: اللقطات والتأطير والإضاءة والصوت.',
             'status' => Course::STATUS_PUBLISHED,
         ]);
+        $course->programs()->syncWithoutDetaching([$program->id]);
         $course->instructors()->syncWithoutDetaching([$instructor->id]);
         $course->students()->syncWithoutDetaching([$student->id]);
 
