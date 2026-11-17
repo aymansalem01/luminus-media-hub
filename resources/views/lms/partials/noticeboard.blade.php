@@ -10,9 +10,9 @@
 @endphp
 
 <section class="flex flex-col items-start gap-8 lg:flex-row lg:gap-12">
-    <div class="shrink-0 space-y-4 lg:w-64">
+    <div class="min-w-0 shrink-0 space-y-4 lg:w-72">
         <p class="scm-label flex items-center gap-2 text-signal"><span class="inline-block h-px w-8 bg-signal" aria-hidden="true"></span>{{ __('Noticeboard') }}</p>
-        <h2 class="font-display text-5xl font-bold leading-[1.05] tracking-tight lg:text-6xl">{{ __('Announcements.') }}</h2>
+        <h2 class="font-display text-4xl font-bold leading-[1.05] tracking-tight xl:text-5xl">{{ __('Notices.') }}</h2>
     </div>
 
     <div class="min-w-0 flex-1 space-y-4">

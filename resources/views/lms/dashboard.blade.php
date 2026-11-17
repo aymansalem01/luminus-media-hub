@@ -39,9 +39,9 @@
 
         {{-- My Courses: big title beside the cards --}}
         <section class="flex flex-col items-start gap-8 lg:flex-row lg:gap-12">
-            <div class="shrink-0 space-y-4 lg:w-64">
+            <div class="min-w-0 shrink-0 space-y-4 lg:w-72">
                 <p class="scm-label flex items-center gap-2 text-signal"><span class="inline-block h-px w-8 bg-signal" aria-hidden="true"></span>{{ __('LMS:Courses') }}</p>
-                <h2 class="font-display text-5xl font-bold leading-[1.05] tracking-tight lg:text-6xl">{{ $role === 'admin' ? __('All Courses.') : __('My Courses.') }}</h2>
+                <h2 class="font-display text-4xl font-bold leading-[1.05] tracking-tight xl:text-5xl">{{ $role === 'admin' ? __('All Courses.') : __('My Courses.') }}</h2>
                 <p class="text-sm text-dust" dir="ltr">{{ $courses->count() }}</p>
                 <a href="{{ route('lms.courses') }}" class="scm-label inline-flex items-center gap-1.5 text-dust hover:text-ink dark:hover:text-paper">
                     {{ __('View all') }}
@@ -61,9 +61,9 @@
 
         {{-- Sessions and grades --}}
         <section class="flex flex-col items-start gap-8 lg:flex-row lg:gap-12">
-            <div class="shrink-0 space-y-4 lg:w-64">
+            <div class="min-w-0 shrink-0 space-y-4 lg:w-72">
                 <p class="scm-label flex items-center gap-2 text-signal"><span class="inline-block h-px w-8 bg-signal" aria-hidden="true"></span>{{ __('Schedule') }}</p>
-                <h2 class="font-display text-5xl font-bold leading-[1.05] tracking-tight lg:text-6xl">{{ __('Coming up.') }}</h2>
+                <h2 class="font-display text-4xl font-bold leading-[1.05] tracking-tight xl:text-5xl">{{ __('Coming up.') }}</h2>
             </div>
             <div class="grid min-w-0 flex-1 gap-6 md:grid-cols-2">
                 <div class="rounded-2xl bg-paper-50 p-6 ring-1 ring-paper-200 dark:bg-ink-800 dark:ring-ink-700">
