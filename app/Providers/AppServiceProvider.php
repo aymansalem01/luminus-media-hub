@@ -30,6 +30,7 @@ class AppServiceProvider extends ServiceProvider
         $this->configureDefaults();
 
         Gate::policy(LmsCourse::class, LmsCoursePolicy::class);
+        Gate::policy(\App\Models\Atheer\Project::class, \App\Policies\AtheerProjectPolicy::class);
 
         // Account management is for administrators only.
         Gate::define('manage-users', fn (User $user): bool => $user->isAdmin() && $user->is_active);

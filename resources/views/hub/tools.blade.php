@@ -10,7 +10,8 @@
     <div class="mx-auto grid max-w-7xl gap-6 px-4 py-10 sm:px-6 md:grid-cols-2 lg:px-8">
         @foreach ($tools as $tool)
             @php($user = auth()->user())
-            @php($ends = $user?->toolAccessEndsAt($tool) ?? false)
+            {{-- null means access with no end date; false means no access. --}}
+            @php($ends = $user ? $user->toolAccessEndsAt($tool) : false)
             <article class="flex flex-col rounded-[28px] bg-paper-50 p-8 ring-1 ring-paper-200 dark:bg-ink-800 dark:ring-ink-700 sm:p-10">
                 <h2 class="font-display text-3xl font-bold">{{ $tool->name() }}</h2>
                 <p class="mt-3 flex-1 leading-relaxed text-dust">{{ $tool->description() }}</p>
@@ -18,7 +19,7 @@
                 <div class="mt-8 flex flex-wrap items-center gap-3">
                     @if ($ends !== false)
                         @if ($tool->code === \App\Models\Tool::ATHEER)
-                            <span class="scm-btn-ghost cursor-default opacity-70">{{ __('Coming to the web soon') }}</span>
+                            <a href="{{ route('atheer.index') }}" class="scm-btn-primary">{{ __('Open') }}</a>
                         @else
                             <a href="{{ $tool->launchUrl() }}" target="_blank" rel="noopener" class="scm-btn-primary">{{ __('Open') }}</a>
                         @endif

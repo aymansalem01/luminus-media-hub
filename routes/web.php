@@ -45,3 +45,4 @@ require __DIR__.'/settings.php';
 require __DIR__.'/academy.php';
 require __DIR__.'/admin.php';
 require __DIR__.'/lms.php';
+require __DIR__.'/atheer.php';
