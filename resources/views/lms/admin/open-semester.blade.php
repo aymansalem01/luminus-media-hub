@@ -61,6 +61,12 @@
                         </fieldset>
                     @endforeach
 
+                    <label class="flex items-start gap-3 rounded-2xl bg-paper-50 p-4 text-sm ring-1 ring-paper-200 dark:bg-ink-800 dark:ring-ink-700">
+                        <input type="checkbox" name="publish" value="1" class="mt-0.5 size-4 rounded accent-signal" @checked(old('publish'))>
+                        <span><span class="font-medium">{{ __('Publish them now') }}</span>
+                            <span class="block text-dust">{{ __('Students see the courses straight away. Leave it unticked to keep them as drafts while the lecturers prepare them.') }}</span></span>
+                    </label>
+
                     <button type="submit" class="scm-btn-primary" onclick="return confirm(@js(__('Create the ticked courses for :intake in :semester?', ['intake' => $intake->code, 'semester' => $semester->code])))">
                         {{ __('Open these courses for :intake', ['intake' => $intake->code]) }}
                     </button>

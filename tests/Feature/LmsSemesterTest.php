@@ -94,6 +94,31 @@ it('opens a semester for an intake: one course per ticked subject, copied and wi
     $this->actingAs($students[0])->post(route('lms.admin.open.store'), ['intake_id' => $intake->id, 'semester_id' => $semester->id, 'subject_ids' => [$this->arabic->id]])->assertForbidden();
 });
 
+it('can publish while opening, and publish or unpublish several courses at once', function () {
+    $semester = Semester::create(['code' => '20261', 'type' => 'first', 'academic_year' => '2026/2027', 'starts_on' => now()->subWeek(), 'ends_on' => now()->addWeeks(15)]);
+    $intake = Intake::create(['program_id' => $this->film->id, 'code' => 'F1026', 'starts_on' => '2026-10-01']);
+    $student = User::factory()->schoolStudent()->create(['lms_intake_id' => $intake->id]);
+    $this->actingAs($this->admin);
+
+    $this->post(route('lms.admin.open.store'), ['intake_id' => $intake->id, 'semester_id' => $semester->id, 'subject_ids' => [$this->filmLanguage->id], 'publish' => '1'])->assertRedirect();
+    $this->post(route('lms.admin.open.store'), ['intake_id' => $intake->id, 'semester_id' => $semester->id, 'subject_ids' => [$this->arabic->id]])->assertRedirect();
+    $published = Course::where('code', 'F1026-610111401')->firstOrFail();
+    $draft = Course::where('code', 'F1026-020000991')->firstOrFail();
+    expect($published->isPublished())->toBeTrue()->and($draft->isPublished())->toBeFalse();
+
+    $this->get(route('lms.admin.index', ['intake' => $intake->id]))->assertOk()->assertSee(route('lms.admin.status'))->assertSee('name="course_ids[]"', false);
+    $this->post(route('lms.admin.status'), ['status' => 'published'])->assertSessionHasErrors('course_ids');
+    $this->post(route('lms.admin.status'), ['course_ids' => [$draft->id], 'status' => 'published'])->assertSessionHasNoErrors();
+    expect($draft->fresh()->isPublished())->toBeTrue();
+    $this->actingAs($student)->get(route('lms.home'))->assertSee('F1026-020000991');
+
+    $this->actingAs($this->admin)->post(route('lms.admin.status'), ['course_ids' => [$draft->id, $published->id], 'status' => 'draft']);
+    expect(Course::where('intake_id', $intake->id)->where('status', 'draft')->count())->toBe(2);
+
+    // Only admins.
+    $this->actingAs($student)->post(route('lms.admin.status'), ['course_ids' => [$draft->id], 'status' => 'published'])->assertForbidden();
+});
+
 it('makes a course read-only for students once its semester ends, and moves it to past', function () {
     $past = Semester::create(['code' => '20251', 'type' => 'first', 'academic_year' => '2025/2026', 'starts_on' => now()->subMonths(6), 'ends_on' => now()->subMonths(2)]);
     $now = Semester::create(['code' => '20262', 'type' => 'second', 'academic_year' => '2026/2027', 'starts_on' => now()->subWeek(), 'ends_on' => now()->addWeeks(15)]);

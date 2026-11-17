@@ -71,6 +71,26 @@ class AdminController extends Controller
         ]);
     }
 
+    /**
+     * Publish, or put back to draft, several courses at once from the list.
+     */
+    public function bulkStatus(Request $request): RedirectResponse
+    {
+        Gate::authorize('administer', Course::class);
+
+        $data = $request->validate([
+            'course_ids' => ['required', 'array', 'max:500'],
+            'course_ids.*' => ['integer'],
+            'status' => ['required', Rule::in([Course::STATUS_DRAFT, Course::STATUS_PUBLISHED])],
+        ], ['course_ids.required' => __('Tick at least one course first.')]);
+
+        $count = Course::whereIn('id', $data['course_ids'])->update(['status' => $data['status'], 'updated_at' => now()]);
+
+        return back()->with('success', $data['status'] === Course::STATUS_PUBLISHED
+            ? trans_choice('{1} 1 course published. Its students can see it now.|[2,*] :count courses published. Their students can see them now.', $count, ['count' => $count])
+            : trans_choice('{1} 1 course is a draft again.|[2,*] :count courses are drafts again.', $count, ['count' => $count]));
+    }
+
     public function imports(): View
     {
         Gate::authorize('administer', Course::class);

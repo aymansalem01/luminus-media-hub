@@ -196,7 +196,9 @@ class TermController extends Controller
             'semester_id' => ['required', 'integer', Rule::exists('lms_semesters', 'id')],
             'subject_ids' => ['required', 'array', 'max:60'],
             'subject_ids.*' => ['integer', Rule::exists('lms_courses', 'id')->whereNull('intake_id')],
+            'publish' => ['nullable', 'boolean'],
         ]);
+        $publish = (bool) ($data['publish'] ?? false);
         $intake = Intake::findOrFail($data['intake_id']);
         $semester = Semester::findOrFail($data['semester_id']);
         $studentIds = User::where('lms_intake_id', $intake->id)->where('account_type', AccountType::SchoolStudent->value)->pluck('id');
@@ -214,7 +216,7 @@ class TermController extends Controller
             // Teach from the most recent run of this subject, so last year's improvements carry over.
             $source = $subject->offerings()->latest('id')->first() ?? $subject;
 
-            DB::transaction(function () use ($duplicator, $source, $subject, $intake, $semester, $code, $studentIds) {
+            DB::transaction(function () use ($duplicator, $source, $subject, $intake, $semester, $code, $studentIds, $publish) {
                 $course = $duplicator->duplicate($source, [
                     'code' => $code,
                     'intake' => $intake->code,
@@ -224,11 +226,16 @@ class TermController extends Controller
                     'title_en' => $subject->title_en,
                 ], CourseDuplicator::PARTS);
                 $course->students()->syncWithoutDetaching($studentIds);
+                if ($publish) {
+                    $course->update(['status' => Course::STATUS_PUBLISHED]);
+                }
             });
             $made++;
         }
 
-        $message = __(':count courses opened for :intake in :semester. They are drafts: each instructor reviews and publishes theirs.', ['count' => $made, 'intake' => $intake->code, 'semester' => $semester->code]);
+        $message = $publish
+            ? __(':count courses opened and published for :intake in :semester. Its students can see them now.', ['count' => $made, 'intake' => $intake->code, 'semester' => $semester->code])
+            : __(':count courses opened for :intake in :semester. They are drafts: tick them below and press Publish selected when they are ready.', ['count' => $made, 'intake' => $intake->code, 'semester' => $semester->code]);
         if ($skipped) {
             $message .= ' '.__('Already opened before: :codes.', ['codes' => implode(', ', $skipped)]);
         }

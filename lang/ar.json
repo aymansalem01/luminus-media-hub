@@ -1004,5 +1004,16 @@
     "The subject code :code is already used by another course.": "رمز المادة :code مستخدم لمقرر آخر.",
     "Line :line: no intake with code :code.": "السطر :line: لا يوجد فوج بالرمز :code.",
     "No courses have been opened for this semester or intake yet. The study plan subjects belong to no semester; opening a semester makes each intake's courses from them.": "لم يُفتح أي مقرر لهذا الفصل أو الفوج بعد. مواد الخطة الدراسية لا تتبع فصلاً، وفتح الفصل ينشئ منها مقررات كل فوج.",
-    "No courses match.": "لا مقررات مطابقة."
+    "No courses match.": "لا مقررات مطابقة.",
+    "Publish them now": "انشرها الآن",
+    "Students see the courses straight away. Leave it unticked to keep them as drafts while the lecturers prepare them.": "يرى الطلبة المقررات فوراً. اتركه دون تحديد لتبقى مسودات ريثما يجهزها المحاضرون.",
+    ":count courses opened and published for :intake in :semester. Its students can see them now.": "فُتح ونُشر :count مقرر للفوج :intake في الفصل :semester. يراها طلبته الآن.",
+    ":count courses opened for :intake in :semester. They are drafts: tick them below and press Publish selected when they are ready.": "فُتح :count مقرر للفوج :intake في الفصل :semester. وهي مسودات: حدّدها أدناه واضغط «نشر المحدد» عندما تجهز.",
+    "Tick at least one course first.": "حدّد مقرراً واحداً على الأقل أولاً.",
+    "{1} 1 course published. Its students can see it now.|[2,*] :count courses published. Their students can see them now.": "{1} نُشر مقرر واحد ويراه طلبته الآن.|[2,*] نُشر :count مقررات ويراها طلبتها الآن.",
+    "{1} 1 course is a draft again.|[2,*] :count courses are drafts again.": "{1} عاد مقرر واحد مسودة.|[2,*] عادت :count مقررات مسودات.",
+    "Tick all on this page": "تحديد كل ما في الصفحة",
+    "Publish selected": "نشر المحدد",
+    "Back to draft": "إرجاع إلى مسودة",
+    "Select :code": "تحديد :code"
 }

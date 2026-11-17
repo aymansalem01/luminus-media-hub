@@ -47,10 +47,23 @@
                 <button type="submit" class="scm-btn-ghost !py-1.5">{{ __('Search') }}</button>
             </form>
 
-            <p class="mt-5 text-sm text-dust">{{ trans_choice('{0} No courses match.|{1} 1 course|[2,*] :count courses', $courses->total(), ['count' => $courses->total()]) }}</p>
+            <form id="bulk-status" method="POST" action="{{ route('lms.admin.status') }}" class="mt-5 flex flex-wrap items-center gap-3 text-sm">
+                @csrf
+                <span class="text-dust">{{ trans_choice('{0} No courses match.|{1} 1 course|[2,*] :count courses', $courses->total(), ['count' => $courses->total()]) }}</span>
+                @if ($courses->isNotEmpty())
+                    <span class="ms-auto flex flex-wrap items-center gap-2">
+                        <button type="button" class="underline decoration-signal underline-offset-4"
+                            onclick="const boxes = document.querySelectorAll('input[form=bulk-status][name=\'course_ids[]\']'); const all = [...boxes].every(b => b.checked); boxes.forEach(b => b.checked = ! all)">{{ __('Tick all on this page') }}</button>
+                        <button type="submit" name="status" value="published" class="scm-btn-primary !py-1.5">{{ __('Publish selected') }}</button>
+                        <button type="submit" name="status" value="draft" class="scm-btn-ghost !py-1.5">{{ __('Back to draft') }}</button>
+                    </span>
+                @endif
+            </form>
+            @error('course_ids') <p role="alert" class="mt-2 text-sm text-signal-600">{{ $message }}</p> @enderror
             <ul class="mt-3 divide-y divide-paper-200 overflow-hidden rounded-3xl bg-paper-50 ring-1 ring-paper-200 dark:divide-ink-700 dark:bg-ink-800 dark:ring-ink-700">
                 @forelse ($courses as $course)
                     <li class="flex flex-wrap items-center gap-x-4 gap-y-2 px-6 py-4 transition hover:bg-paper-100 dark:hover:bg-ink-700">
+                        <input type="checkbox" form="bulk-status" name="course_ids[]" value="{{ $course->id }}" class="size-4 rounded accent-signal" aria-label="{{ __('Select :code', ['code' => $course->code]) }}">
                         <a href="{{ route('lms.course', $course) }}" class="flex min-w-0 flex-1 flex-wrap items-center gap-x-4 gap-y-1">
                             <span class="scm-label w-40 shrink-0 truncate text-signal" dir="ltr">{{ $course->code }}</span>
                             <span class="min-w-0 flex-1">
@@ -61,7 +74,11 @@
                             </span>
                         </a>
                         <span class="text-sm text-dust">{{ $course->isSubject() ? __('Subject') : __(':s students · :i instructors', ['s' => $course->students_count, 'i' => $course->instructors_count]) }}</span>
-                        @unless ($course->isPublished()) <span class="rounded-full bg-paper-200 px-3 py-1 text-xs dark:bg-ink-700">{{ __('Draft') }}</span> @endunless
+                        @if ($course->isPublished())
+                            <span class="rounded-full bg-signal/10 px-3 py-1 text-xs text-signal">{{ __('Published') }}</span>
+                        @else
+                            <span class="rounded-full bg-paper-200 px-3 py-1 text-xs dark:bg-ink-700">{{ __('Draft') }}</span>
+                        @endif
                         <a href="{{ route('lms.admin.course', $course) }}" class="text-sm underline decoration-signal underline-offset-4">{{ __('Settings') }}</a>
                     </li>
                 @empty

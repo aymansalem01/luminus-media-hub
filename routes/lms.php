@@ -26,6 +26,7 @@ Route::middleware(['auth', 'verified'])->prefix('lms')->name('lms.')->group(func
     Route::post('/manage/programs', [AdminController::class, 'storeProgram'])->name('admin.programs.store');
     Route::put('/manage/programs/{program}', [AdminController::class, 'updateProgram'])->name('admin.programs.update');
     Route::delete('/manage/programs/{program}', [AdminController::class, 'destroyProgram'])->name('admin.programs.destroy');
+    Route::post('/manage/courses/status', [AdminController::class, 'bulkStatus'])->name('admin.status');
     Route::get('/manage/imports', [AdminController::class, 'imports'])->name('admin.imports');
     Route::get('/manage/terms', [TermController::class, 'index'])->name('admin.terms');
     Route::post('/manage/semesters', [TermController::class, 'storeSemester'])->name('admin.terms.semesters.store');
