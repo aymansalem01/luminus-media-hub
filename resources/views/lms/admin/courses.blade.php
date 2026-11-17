@@ -65,7 +65,14 @@
                         <a href="{{ route('lms.admin.course', $course) }}" class="text-sm underline decoration-signal underline-offset-4">{{ __('Settings') }}</a>
                     </li>
                 @empty
-                    <li class="px-6 py-10 text-center text-dust">{{ __('No courses yet.') }}</li>
+                    <li class="px-6 py-10 text-center text-dust">
+                        @if ($filters['semester'] || is_int($filters['intake']))
+                            <p>{{ __('No courses have been opened for this semester or intake yet. The study plan subjects belong to no semester; opening a semester makes each intake\'s courses from them.') }}</p>
+                            <a href="{{ route('lms.admin.open', array_filter(['semester' => $filters['semester'], 'intake' => is_int($filters['intake']) ? $filters['intake'] : null])) }}" class="scm-btn-primary mt-4 inline-flex">{{ __('Open a semester') }}</a>
+                        @else
+                            {{ __('No courses match.') }}
+                        @endif
+                    </li>
                 @endforelse
             </ul>
             <div class="mt-6">{{ $courses->links() }}</div>

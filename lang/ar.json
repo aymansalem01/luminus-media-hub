@@ -1002,5 +1002,7 @@
     "Semester :code has ended. This course is read-only now.": "انتهى الفصل :code. المقرر الآن للقراءة فقط.",
     "Leave empty to use the intake code + subject code.": "اتركه فارغاً ليُستخدم رمز الفوج + رمز المادة.",
     "The subject code :code is already used by another course.": "رمز المادة :code مستخدم لمقرر آخر.",
-    "Line :line: no intake with code :code.": "السطر :line: لا يوجد فوج بالرمز :code."
+    "Line :line: no intake with code :code.": "السطر :line: لا يوجد فوج بالرمز :code.",
+    "No courses have been opened for this semester or intake yet. The study plan subjects belong to no semester; opening a semester makes each intake's courses from them.": "لم يُفتح أي مقرر لهذا الفصل أو الفوج بعد. مواد الخطة الدراسية لا تتبع فصلاً، وفتح الفصل ينشئ منها مقررات كل فوج.",
+    "No courses match.": "لا مقررات مطابقة."
 }
