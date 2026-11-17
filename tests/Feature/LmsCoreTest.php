@@ -404,5 +404,6 @@ it('reads subject_code and finds programs by name only', function () {
     $this->actingAs($this->admin)->post(route('lms.admin.import.courses'), ['file' => csvFile($csv)])->assertSessionHas('import');
 
     expect(Course::where('code', 'AUD200')->first()->program->name_en)->toBe('Film');
-    expect($this->get(route('lms.admin.template', 'courses'))->streamedContent())->toStartWith('subject_code,');
+    // The template starts with a byte-order mark so Excel opens the Arabic correctly.
+    expect(ltrim($this->get(route('lms.admin.template', 'courses'))->streamedContent(), "\xEF\xBB\xBF"))->toStartWith('subject_code,');
 });
