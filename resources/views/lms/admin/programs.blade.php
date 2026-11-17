@@ -4,7 +4,7 @@
 
 @section('content')
     <x-lms.header :title="__('Programs')" :eyebrow="__('School LMS')">
-        <x-slot:description>{{ __('The college programs with their code and the qualification each leads to. A student belongs to one program. Each course says whether it is a university, faculty or program requirement, and which study plans it is in.') }}</x-slot:description>
+        <x-slot:description>{{ __('The college programs with their code and the qualification each leads to. A student belongs to one program. Each course says whether it is a university, college or program requirement, and which study plans it is in.') }}</x-slot:description>
     </x-lms.header>
 
     <div class="mx-auto grid max-w-7xl gap-8 px-4 py-8 sm:px-6 lg:grid-cols-[minmax(0,1fr)_380px] lg:px-8">

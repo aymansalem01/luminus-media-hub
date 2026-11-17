@@ -27,7 +27,7 @@
         <div class="grid gap-6 lg:grid-cols-3">
             @foreach ([
                 'programs' => ['1', __('Programs'), __('The study plan programs file as it is: code, name, description. Credit hours are read from the description. Afterwards, set each program\'s qualification level on the Programs page.')],
-                'courses' => ['2', __('Courses'), __('The study plan courses file as it is: course_code, title, course_type (university, faculty or program), credit_hours, prerequisites, programs (codes separated by ;). New courses start as drafts.')],
+                'courses' => ['2', __('Courses'), __('The study plan courses file as it is: course_code, title, course_type (university, college or program), credit_hours, prerequisites, programs (codes separated by ;). New courses start as drafts.')],
                 'students' => ['3', __('Students'), __('Columns: email and name (or full_name); student_number, program, intake and subject_codes are optional. New students get an account and an email to set their password.')],
             ] as $type => [$step, $title, $help])
                 <section class="flex flex-col rounded-3xl bg-paper-50 p-6 ring-1 ring-paper-200 dark:bg-ink-800 dark:ring-ink-700">
