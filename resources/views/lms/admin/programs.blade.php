@@ -13,7 +13,6 @@
             @forelse ($programs as $program)
                 <details class="rounded-2xl bg-paper-50 ring-1 ring-paper-200 dark:bg-ink-800 dark:ring-ink-700">
                     <summary class="flex cursor-pointer list-none flex-wrap items-center gap-4 p-5">
-                        <span class="scm-label w-16 text-signal" dir="ltr">{{ $program->code ?? '—' }}</span>
                         <span class="min-w-0 flex-1">
                             <span class="block font-display text-lg font-semibold">{{ $program->translated('name') }}</span>
                             <span class="block truncate text-sm text-dust">{{ $program->translated('description') }}</span>

@@ -13,7 +13,7 @@ class Program extends Model
 
     protected $table = 'lms_programs';
 
-    protected $fillable = ['code', 'name_en', 'name_ar', 'description_en', 'description_ar'];
+    protected $fillable = ['name_en', 'name_ar', 'description_en', 'description_ar'];
 
     /** @return HasMany<User, $this> */
     public function students(): HasMany

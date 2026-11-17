@@ -1,4 +1,4 @@
-<x-academy.field name="code" :label="__('Course code')" :value="$course?->code" dir="ltr" required maxlength="32" placeholder="FILM101" />
+<x-academy.field name="code" :label="__('Subject code')" :value="$course?->code" dir="ltr" required maxlength="32" placeholder="FILM101" />
 <x-academy.field name="intake" :label="__('Intake')" :value="$course?->intake" dir="auto" maxlength="100" :placeholder="__('e.g. Fall 2026')" />
 <x-academy.field name="title_ar" :label="__('Title in Arabic')" :value="$course?->title_ar" dir="rtl" required maxlength="255" />
 <x-academy.field name="title_en" :label="__('Title in English')" :value="$course?->title_en" dir="ltr" required maxlength="255" />

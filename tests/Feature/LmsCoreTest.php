@@ -3,6 +3,7 @@
 use App\Enums\AccountType;
 use App\Models\Lms\Course;
 use App\Models\Lms\LiveSession;
+use App\Models\Lms\Program;
 use App\Models\Lms\Topic;
 use App\Models\User;
 use App\Notifications\SetPasswordNotification;
@@ -345,7 +346,7 @@ describe('student numbers', function () {
     it('imports the student number from the CSV, matches by email, and never moves a number to someone else', function () {
         Notification::fake();
         $this->student->forceFill(['student_number' => '2025001'])->save();
-        $csv = "student_number,name,email,program,course_codes\n"
+        $csv = "student_number,name,email,program,subject_codes\n"
             ."2026001,New Student,new@example.com,,{$this->course->code}\n"
             ."2025999,{$this->student->name},{$this->student->email},,\n"
             ."2026001,Clash,clash@example.com,,\n"
@@ -367,7 +368,7 @@ describe('student numbers', function () {
     it('puts student_number first in the downloadable template', function () {
         $content = $this->actingAs($this->admin)->get(route('lms.admin.template', 'students'))->assertOk()->streamedContent();
 
-        expect($content)->toContain('student_number,name,email,program,course_codes');
+        expect($content)->toContain('student_number,name,email,program,subject_codes');
     });
 
     it('shows the number before the name and lists students by number', function () {
@@ -394,4 +395,14 @@ describe('student numbers', function () {
         expect($this->student->fresh()->student_number)->toBe('7777');
         $this->get(route('admin.users.index', ['q' => '7777']))->assertOk()->assertSee($this->student->email);
     });
+});
+
+it('reads subject_code and finds programs by name only', function () {
+    Program::create(['name_en' => 'Film', 'name_ar' => 'سينما']);
+    $csv = "subject_code,title_en,title_ar,program\nAUD200,Audio Post,ما بعد الصوت,سينما\n";
+
+    $this->actingAs($this->admin)->post(route('lms.admin.import.courses'), ['file' => csvFile($csv)])->assertSessionHas('import');
+
+    expect(Course::where('code', 'AUD200')->first()->program->name_en)->toBe('Film');
+    expect($this->get(route('lms.admin.template', 'courses'))->streamedContent())->toStartWith('subject_code,');
 });

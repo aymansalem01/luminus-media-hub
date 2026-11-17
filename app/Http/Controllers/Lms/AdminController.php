@@ -29,8 +29,8 @@ class AdminController extends Controller
     private const CSV_RULES = ['required', 'file', 'max:2048', 'mimes:csv,txt'];
 
     private const TEMPLATES = [
-        'courses' => "code,title_en,title_ar,program,instructor_emails,status\nFILM101,Introduction to Film,مقدمة في السينما,Film Production,instructor@example.com,published\n",
-        'students' => "student_number,name,email,program,course_codes\n20261001,Sara Ahmad,sara@example.com,FILM,FILM101 AUD101\n",
+        'courses' => "subject_code,title_en,title_ar,program,instructor_emails,status\nFILM101,Introduction to Film,مقدمة في السينما,Film,instructor@example.com,published\n",
+        'students' => "student_number,name,email,program,subject_codes\n20261001,Sara Ahmad,sara@example.com,Film,FILM101 AUD101\n",
     ];
 
     public function index(): View
@@ -109,13 +109,11 @@ class AdminController extends Controller
     private function programData(Request $request, ?Program $program = null): array
     {
         $data = $request->validate([
-            'code' => ['nullable', 'string', 'max:16', 'regex:/^[A-Za-z0-9-]+$/', Rule::unique('lms_programs', 'code')->ignore($program?->id)],
             'name_en' => ['required', 'string', 'max:255'],
             'name_ar' => ['required', 'string', 'max:255'],
             'description_en' => ['nullable', 'string', 'max:2000'],
             'description_ar' => ['nullable', 'string', 'max:2000'],
         ]);
-        $data['code'] = filled($data['code'] ?? null) ? Str::upper($data['code']) : null;
 
         return $data;
     }
@@ -171,7 +169,7 @@ class AdminController extends Controller
         Gate::authorize('administer', Course::class);
         $request->validate(['file' => self::CSV_RULES]);
 
-        $csv = CsvReader::read($request->file('file')->getRealPath(), ['code', 'title_en', 'title_ar']);
+        $csv = CsvReader::read($request->file('file')->getRealPath(), ['title_en', 'title_ar']);
         if ($csv['error']) {
             return back()->withErrors(['file' => $csv['error']]);
         }
@@ -180,15 +178,15 @@ class AdminController extends Controller
 
         DB::transaction(function () use ($csv, &$report) {
             foreach ($csv['rows'] as $line => $row) {
-                $code = Str::upper($row['code']);
+                $code = Str::upper($row['subject_code'] ?? $row['code'] ?? '');
                 if (! preg_match('/^[A-Z0-9][A-Z0-9._-]{1,31}$/', $code) || $row['title_en'] === '' || $row['title_ar'] === '') {
-                    $report['problems'][] = __('Line :line: code and both titles are required.', ['line' => $line]);
+                    $report['problems'][] = __('Line :line: the subject code and both titles are required.', ['line' => $line]);
 
                     continue;
                 }
 
                 $program = ($row['program'] ?? '') !== ''
-                    ? Program::firstOrCreate(['name_en' => $row['program']], ['name_ar' => $row['program']])
+                    ? (Program::where('name_en', $row['program'])->orWhere('name_ar', $row['program'])->first() ?? Program::create(['name_en' => $row['program'], 'name_ar' => $row['program']]))
                     : null;
 
                 $course = Course::updateOrCreate(['code' => $code], [
@@ -214,7 +212,7 @@ class AdminController extends Controller
     }
 
     /**
-     * Student list CSV: name, email, course_codes. Creates college student
+     * Student list CSV: student_number, name, email, program, subject_codes. Creates college student
      * accounts that don't exist yet (each gets a set-password email) and
      * enrols everyone in the listed courses.
      */
@@ -284,7 +282,7 @@ class AdminController extends Controller
                 }
 
                 if (($row['program'] ?? '') !== '') {
-                    $program = Program::where('code', Str::upper($row['program']))->orWhere('name_en', $row['program'])->orWhere('name_ar', $row['program'])->first();
+                    $program = Program::where('name_en', $row['program'])->orWhere('name_ar', $row['program'])->first();
                     if ($program) {
                         $user->forceFill(['lms_program_id' => $program->id])->save();
                     } else {
@@ -292,11 +290,11 @@ class AdminController extends Controller
                     }
                 }
 
-                foreach (CsvReader::list($row['course_codes'] ?? '') as $code) {
+                foreach (CsvReader::list($row['subject_codes'] ?? $row['course_codes'] ?? '') as $code) {
                     if ($courseId = $courses[Str::upper($code)] ?? null) {
                         DB::table('lms_enrollments')->insertOrIgnore(['course_id' => $courseId, 'user_id' => $user->id, 'created_at' => now(), 'updated_at' => now()]);
                     } else {
-                        $report['problems'][] = __('Line :line: no course with code :code.', ['line' => $line, 'code' => $code]);
+                        $report['problems'][] = __('Line :line: no subject with code :code.', ['line' => $line, 'code' => $code]);
                     }
                 }
             }

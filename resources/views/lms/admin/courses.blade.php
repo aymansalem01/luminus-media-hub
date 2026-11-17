@@ -25,8 +25,8 @@
 
         <div class="grid gap-6 lg:grid-cols-2">
             @foreach ([
-                'courses' => [__('Import courses (CSV)'), __('Columns: code, title_en, title_ar, program, instructor_emails, status. A code that already exists is updated.')],
-                'students' => [__('Import student list (CSV)'), __('Columns: student_number, name, email, program, course_codes. New students get an account and an email to set their password. Separate several course codes with a space.')],
+                'courses' => [__('Import courses (CSV)'), __('Columns: subject_code, title_en, title_ar, program, instructor_emails, status. A subject code that already exists is updated.')],
+                'students' => [__('Import student list (CSV)'), __('Columns: student_number, name, email, program, subject_codes. New students get an account and an email to set their password. Separate several subject codes with a space.')],
             ] as $type => [$title, $help])
                 <x-academy.panel :title="$title" :description="$help">
                     <form method="POST" action="{{ route('lms.admin.import.'.$type) }}" enctype="multipart/form-data" class="space-y-4">

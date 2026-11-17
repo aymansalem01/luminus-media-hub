@@ -303,13 +303,11 @@ XML;
         $this->actingAs($this->instructor)->get(route('lms.admin.programs'))->assertForbidden();
 
         $this->actingAs($this->admin);
-        $this->post(route('lms.admin.programs.store'), ['code' => 'film', 'name_en' => 'Film Production', 'name_ar' => 'الإنتاج السينمائي'])->assertSessionHasNoErrors();
+        $this->post(route('lms.admin.programs.store'), ['name_en' => 'Film Production', 'name_ar' => 'الإنتاج السينمائي'])->assertSessionHasNoErrors();
         $program = Program::firstOrFail();
-        expect($program->code)->toBe('FILM');
 
-        $this->post(route('lms.admin.programs.store'), ['code' => 'FILM', 'name_en' => 'Dup', 'name_ar' => 'مكرر'])->assertSessionHasErrors('code');
-        $this->put(route('lms.admin.programs.update', $program), ['code' => 'FLM', 'name_en' => 'Film', 'name_ar' => 'سينما'])->assertSessionHasNoErrors();
-        $this->get(route('lms.admin.programs'))->assertOk()->assertSee('FLM');
+        $this->put(route('lms.admin.programs.update', $program), ['name_en' => 'Film', 'name_ar' => 'سينما'])->assertSessionHasNoErrors();
+        $this->get(route('lms.admin.programs'))->assertOk()->assertSee('Film')->assertDontSee('name="code"', false);
         $this->delete(route('lms.admin.programs.destroy', $program));
         expect(Program::count())->toBe(0);
     });
