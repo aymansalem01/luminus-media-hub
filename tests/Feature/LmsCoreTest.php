@@ -246,6 +246,7 @@ describe('admin setup and CSV imports', function () {
     });
 
     it('imports courses from CSV and updates existing codes', function () {
+        Program::create(['qualification' => 'ba', 'name_en' => 'Film Production', 'name_ar' => 'الإنتاج السينمائي']);
         $csv = "\xEF\xBB\xBFcode,title_en,title_ar,program,instructor_emails,status\n"
             ."film101,Intro to Film,مقدمة في السينما,Film Production,{$this->instructor->email},published\n"
             ."AUD101,Audio Basics,أساسيات الصوت,,nobody@example.com,draft\n"
@@ -398,7 +399,7 @@ describe('student numbers', function () {
 });
 
 it('reads subject_code and finds programs by name only', function () {
-    Program::create(['name_en' => 'Film', 'name_ar' => 'سينما']);
+    Program::create(['qualification' => 'ba', 'name_en' => 'Film', 'name_ar' => 'سينما']);
     $csv = "subject_code,title_en,title_ar,program\nAUD200,Audio Post,ما بعد الصوت,سينما\n";
 
     $this->actingAs($this->admin)->post(route('lms.admin.import.courses'), ['file' => csvFile($csv)])->assertSessionHas('import');

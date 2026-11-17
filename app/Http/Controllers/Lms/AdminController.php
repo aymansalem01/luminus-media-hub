@@ -29,17 +29,22 @@ class AdminController extends Controller
     private const CSV_RULES = ['required', 'file', 'max:2048', 'mimes:csv,txt'];
 
     private const TEMPLATES = [
-        'courses' => "subject_code,title_en,title_ar,program,instructor_emails,status\nFILM101,Introduction to Film,مقدمة في السينما,Film,instructor@example.com,published\n",
-        'students' => "student_number,name,email,program,subject_codes\n20261001,Sara Ahmad,sara@example.com,Film,FILM101 AUD101\n",
+        'courses' => "subject_code,title_en,title_ar,program,instructor_emails,status\nFILM101,Introduction to Film,مقدمة في السينما,Film (BA),instructor@example.com,published\nUNI101,Arabic Language,اللغة العربية,University,,published\n",
+        'students' => "student_number,name,email,program,subject_codes\n20261001,Sara Ahmad,sara@example.com,Film (BA),FILM101 UNI101\n",
     ];
 
-    public function index(): View
+    public function index(Request $request): View
     {
         Gate::authorize('administer', Course::class);
 
+        $type = in_array($request->query('type'), ['program', 'university'], true) ? $request->query('type') : null;
+
         return view('lms.admin.courses', [
-            'courses' => Course::with('program')->withCount(['students', 'instructors'])->orderBy('code')->get(),
-            'programs' => Program::orderBy('name_en')->get(),
+            'courses' => Course::with('program')->withCount(['students', 'instructors'])
+                ->when($type, fn ($q) => $q->where('is_university_requirement', $type === 'university'))
+                ->orderBy('code')->get(),
+            'programs' => $this->orderedPrograms(),
+            'type' => $type,
         ]);
     }
 
@@ -75,7 +80,7 @@ class AdminController extends Controller
     {
         Gate::authorize('administer', Course::class);
 
-        return view('lms.admin.programs', ['programs' => Program::withCount(['courses', 'students'])->orderBy('name_en')->get()]);
+        return view('lms.admin.programs', ['programs' => $this->orderedPrograms(withCounts: true)]);
     }
 
     public function storeProgram(Request $request): RedirectResponse
@@ -105,11 +110,22 @@ class AdminController extends Controller
         return back()->with('success', __('Program deleted.'));
     }
 
+    /** @return \Illuminate\Database\Eloquent\Collection<int, Program> */
+    private function orderedPrograms(bool $withCounts = false)
+    {
+        $order = array_keys(config('lms.qualifications'));
+
+        return Program::query()->when($withCounts, fn ($q) => $q->withCount(['courses', 'students']))->orderBy('name_en')->get()
+            ->sortBy(fn (Program $program) => [array_search($program->qualification, $order, true) === false ? 99 : array_search($program->qualification, $order, true), $program->name_en])
+            ->values();
+    }
+
     /** @return array<string, mixed> */
     private function programData(Request $request, ?Program $program = null): array
     {
         $data = $request->validate([
-            'name_en' => ['required', 'string', 'max:255'],
+            'qualification' => ['required', Rule::in(array_keys(config('lms.qualifications')))],
+            'name_en' => ['required', 'string', 'max:255', Rule::unique('lms_programs', 'name_en')->where('qualification', $request->input('qualification'))->ignore($program?->id)],
             'name_ar' => ['required', 'string', 'max:255'],
             'description_en' => ['nullable', 'string', 'max:2000'],
             'description_ar' => ['nullable', 'string', 'max:2000'],
@@ -185,14 +201,21 @@ class AdminController extends Controller
                     continue;
                 }
 
-                $program = ($row['program'] ?? '') !== ''
-                    ? (Program::where('name_en', $row['program'])->orWhere('name_ar', $row['program'])->first() ?? Program::create(['name_en' => $row['program'], 'name_ar' => $row['program']]))
-                    : null;
+                $programText = trim($row['program'] ?? '');
+                $isUniversity = in_array(Str::lower($programText), ['university', 'university requirement', 'متطلب جامعة', 'الجامعة'], true);
+                $program = null;
+                if ($programText !== '' && ! $isUniversity) {
+                    $program = Program::findForImport($programText);
+                    if (! $program) {
+                        $report['problems'][] = __('Line :line: no single program matches :program. Add the level, for example "Film (BA)".', ['line' => $line, 'program' => $programText]);
+                    }
+                }
 
                 $course = Course::updateOrCreate(['code' => $code], [
                     'title_en' => mb_substr($row['title_en'], 0, 255),
                     'title_ar' => mb_substr($row['title_ar'], 0, 255),
                     'program_id' => $program?->id,
+                    'is_university_requirement' => $isUniversity,
                     'status' => ($row['status'] ?? '') === Course::STATUS_PUBLISHED ? Course::STATUS_PUBLISHED : Course::STATUS_DRAFT,
                 ]);
                 $report[$course->wasRecentlyCreated ? 'created' : 'updated']++;
@@ -282,11 +305,11 @@ class AdminController extends Controller
                 }
 
                 if (($row['program'] ?? '') !== '') {
-                    $program = Program::where('name_en', $row['program'])->orWhere('name_ar', $row['program'])->first();
+                    $program = Program::findForImport($row['program']);
                     if ($program) {
                         $user->forceFill(['lms_program_id' => $program->id])->save();
                     } else {
-                        $report['problems'][] = __('Line :line: no program called :program.', ['line' => $line, 'program' => $row['program']]);
+                        $report['problems'][] = __('Line :line: no single program matches :program. Add the level, for example "Film (BA)".', ['line' => $line, 'program' => $row['program']]);
                     }
                 }
 
@@ -319,9 +342,15 @@ class AdminController extends Controller
             'description_en' => ['nullable', 'string', 'max:5000'],
             'description_ar' => ['nullable', 'string', 'max:5000'],
             'program_id' => ['nullable', 'integer', Rule::exists('lms_programs', 'id')],
+            'is_university_requirement' => ['nullable', 'boolean'],
             'status' => ['required', Rule::in([Course::STATUS_DRAFT, Course::STATUS_PUBLISHED])],
         ]);
         $data['code'] = Str::upper($data['code']);
+        $data['is_university_requirement'] = (bool) ($data['is_university_requirement'] ?? false);
+        if ($data['is_university_requirement']) {
+            // A university requirement belongs to no single program.
+            $data['program_id'] = null;
+        }
 
         return $data;
     }

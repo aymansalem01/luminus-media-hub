@@ -13,8 +13,10 @@
         @endunless
     </div>
     <div class="flex flex-1 flex-col gap-2 p-4">
-        @if ($course->program)
-            <span class="scm-label w-fit rounded-full border border-signal/40 px-2 py-0.5 text-signal">{{ $course->program->translated('name') }}</span>
+        @if ($course->is_university_requirement)
+            <span class="scm-label w-fit rounded-full border border-amber-400/60 px-2 py-0.5 text-amber-500">{{ __('University requirement') }}</span>
+        @elseif ($course->program)
+            <span class="scm-label w-fit rounded-full border border-signal/40 px-2 py-0.5 text-signal">{{ $course->program->label() }}</span>
         @endif
         <h3 class="line-clamp-2 font-display text-lg font-semibold leading-snug" dir="{{ $course->translatedDirection('title') }}">{{ $course->translated('title') }}</h3>
         <p class="mt-auto border-t border-paper-200 pt-2 text-xs text-dust dark:border-ink-700">

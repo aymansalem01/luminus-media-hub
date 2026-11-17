@@ -40,6 +40,7 @@ class CourseDuplicator
                 'description_ar' => $from->description_ar,
                 'description_en' => $from->description_en,
                 'program_id' => $from->program_id,
+                'is_university_requirement' => $from->is_university_requirement,
                 // Always a draft: the new intake's instructor reviews it before students see it.
                 'status' => Course::STATUS_DRAFT,
             ]);

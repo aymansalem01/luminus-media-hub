@@ -880,5 +880,16 @@
     "Your work was submitted.": "تم تسليم عملك.",
     "YouTube and Vimeo links play inside the page. Other links open in a new tab.": "روابط YouTube وVimeo تُشغَّل داخل الصفحة. الروابط الأخرى تُفتح في تبويب جديد.",
     "YouTube, Vimeo or any web link": "YouTube أو Vimeo أو أي رابط",
-    "Zoom, Teams or Google Meet link, and when it happens.": "رابط Zoom أو Teams أو Google Meet، وموعد الجلسة."
+    "Zoom, Teams or Google Meet link, and when it happens.": "رابط Zoom أو Teams أو Google Meet، وموعد الجلسة.",
+    "Qualification": "المؤهل",
+    "Choose a level": "اختر المستوى",
+    "University requirement": "متطلب جامعة",
+    "University requirements": "متطلبات الجامعة",
+    "Program courses": "مقررات البرامج",
+    "Show": "عرض",
+    "Ignored for university requirements.": "لا يُستخدم مع متطلبات الجامعة.",
+    "A general subject for students of every program. It has no program of its own.": "مادة عامة لطلاب جميع البرامج، ولا تتبع برنامجاً بعينه.",
+    "The college programs and the qualification each leads to. A student belongs to one program. General subjects are marked as university requirements on the course, not as a program.": "برامج الكلية والمؤهل الذي يمنحه كل برنامج. ينتمي الطالب إلى برنامج واحد. أما المواد العامة فتُحدَّد في المقرر نفسه كمتطلب جامعة، لا كبرنامج.",
+    "Line :line: no single program matches :program. Add the level, for example \"Film (BA)\".": "السطر :line: لا يوجد برنامج واحد يطابق :program. أضف المستوى، مثل \"Film (BA)\".",
+    "Columns: subject_code, title_en, title_ar, program, instructor_emails, status. Write the program with its level, such as \"Film (BA)\", or \"University\" for a university requirement. A subject code that already exists is updated.": "الأعمدة: subject_code و title_en و title_ar و program و instructor_emails و status. اكتب البرنامج مع مستواه مثل \"Film (BA)\"، أو \"University\" لمتطلب الجامعة. يُحدَّث المقرر إذا كان رمز المادة موجوداً."
 }

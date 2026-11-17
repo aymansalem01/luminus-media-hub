@@ -4,7 +4,7 @@
 
 @section('content')
     <x-lms.header :title="__('Programs')" :eyebrow="__('School LMS')">
-        <x-slot:description>{{ __('The college programs. Courses and students each belong to one.') }}</x-slot:description>
+        <x-slot:description>{{ __('The college programs and the qualification each leads to. A student belongs to one program. General subjects are marked as university requirements on the course, not as a program.') }}</x-slot:description>
     </x-lms.header>
 
     <div class="mx-auto grid max-w-7xl gap-8 px-4 py-8 sm:px-6 lg:grid-cols-[minmax(0,1fr)_380px] lg:px-8">
@@ -14,7 +14,10 @@
                 <details class="rounded-2xl bg-paper-50 ring-1 ring-paper-200 dark:bg-ink-800 dark:ring-ink-700">
                     <summary class="flex cursor-pointer list-none flex-wrap items-center gap-4 p-5">
                         <span class="min-w-0 flex-1">
-                            <span class="block font-display text-lg font-semibold">{{ $program->translated('name') }}</span>
+                            <span class="flex flex-wrap items-center gap-2">
+                                <span class="font-display text-lg font-semibold">{{ $program->translated('name') }}</span>
+                                @if ($program->qualificationLabel()) <span class="rounded-full bg-signal/10 px-2.5 py-0.5 text-xs font-medium text-signal">{{ $program->qualificationLabel() }}</span> @endif
+                            </span>
                             <span class="block truncate text-sm text-dust">{{ $program->translated('description') }}</span>
                         </span>
                         <span class="text-sm text-dust">{{ __(':c courses · :s students', ['c' => $program->courses_count, 's' => $program->students_count]) }}</span>

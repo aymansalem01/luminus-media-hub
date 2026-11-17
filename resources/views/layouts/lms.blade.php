@@ -81,7 +81,7 @@
     {{-- Phone: a top bar whose menu button opens the sidebar --}}
     <input type="checkbox" id="lms-menu" class="peer sr-only" aria-hidden="true">
     <div class="sticky top-0 z-30 flex h-14 items-center justify-between bg-ink px-4 text-paper lg:hidden">
-        <span class="flex items-center gap-1.5 font-display text-lg font-bold" dir="ltr">LUMINUS<span class="size-2 rounded-full bg-signal"></span></span>
+        <a href="{{ route('home') }}" class="flex items-center gap-1.5 font-display text-lg font-bold" dir="ltr">LUMINUS<span class="size-2 rounded-full bg-signal"></span></a>
         <label for="lms-menu" class="flex size-10 cursor-pointer items-center justify-center rounded-full hover:bg-white/10" aria-label="{{ __('Menu') }}">
             <svg class="size-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16"/></svg>
         </label>
@@ -90,10 +90,10 @@
 
     {{-- Sidebar --}}
     <aside class="fixed inset-y-0 start-0 z-40 flex w-64 -translate-x-full flex-col border-e border-white/10 bg-ink text-paper transition-transform peer-checked:translate-x-0 rtl:translate-x-full rtl:peer-checked:translate-x-0 lg:translate-x-0 rtl:lg:translate-x-0">
-        <a href="{{ route('lms.home') }}" class="flex items-center gap-3 border-b border-white/10 px-5 py-5">
-            <span class="flex items-center gap-1.5 font-display text-xl font-bold tracking-tight" dir="ltr">LUMINUS<span class="size-2 rounded-full bg-signal"></span></span>
-            <span class="border-s border-white/15 ps-3 text-xs leading-tight text-dust-light">{{ __('School LMS') }}</span>
-        </a>
+        <div class="flex items-center gap-3 border-b border-white/10 px-5 py-5">
+            <a href="{{ route('home') }}" title="{{ __('Hub home') }}" class="flex items-center gap-1.5 font-display text-xl font-bold tracking-tight hover:text-signal" dir="ltr">LUMINUS<span class="size-2 rounded-full bg-signal"></span></a>
+            <a href="{{ route('lms.home') }}" class="border-s border-white/15 ps-3 text-xs leading-tight text-dust-light hover:text-paper">{{ __('School LMS') }}</a>
+        </div>
 
         <nav class="flex-1 space-y-1 overflow-y-auto px-3 py-4" aria-label="{{ __('School LMS') }}">
             <p class="scm-label px-3 pb-2 text-dust">{{ __('Navigation') }}</p>

@@ -25,7 +25,7 @@
 
         <div class="grid gap-6 lg:grid-cols-2">
             @foreach ([
-                'courses' => [__('Import courses (CSV)'), __('Columns: subject_code, title_en, title_ar, program, instructor_emails, status. A subject code that already exists is updated.')],
+                'courses' => [__('Import courses (CSV)'), __('Columns: subject_code, title_en, title_ar, program, instructor_emails, status. Write the program with its level, such as "Film (BA)", or "University" for a university requirement. A subject code that already exists is updated.')],
                 'students' => [__('Import student list (CSV)'), __('Columns: student_number, name, email, program, subject_codes. New students get an account and an email to set their password. Separate several subject codes with a space.')],
             ] as $type => [$title, $help])
                 <x-academy.panel :title="$title" :description="$help">
@@ -63,7 +63,14 @@
             </div>
 
             <section>
-                <h2 class="font-display text-lg font-semibold">{{ __('All courses') }} <span class="scm-label text-dust" dir="ltr">{{ $courses->count() }}</span></h2>
+                <div class="flex flex-wrap items-center justify-between gap-3">
+                    <h2 class="font-display text-lg font-semibold">{{ __('All courses') }} <span class="scm-label text-dust" dir="ltr">{{ $courses->count() }}</span></h2>
+                    <nav class="flex flex-wrap gap-2 text-sm" aria-label="{{ __('Show') }}">
+                        @foreach (['' => __('All'), 'program' => __('Program courses'), 'university' => __('University requirements')] as $key => $label)
+                            <a href="{{ route('lms.admin.index', $key ? ['type' => $key] : []) }}" @class(['rounded-full px-3 py-1 ring-1', 'bg-signal text-ink ring-signal' => ($type ?? '') === $key, 'ring-paper-200 hover:ring-signal dark:ring-ink-700' => ($type ?? '') !== $key])>{{ $label }}</a>
+                        @endforeach
+                    </nav>
+                </div>
                 <ul class="mt-5 divide-y divide-paper-200 overflow-hidden rounded-3xl bg-paper-50 ring-1 ring-paper-200 dark:divide-ink-700 dark:bg-ink-800 dark:ring-ink-700">
                     @forelse ($courses as $course)
                         <li>
@@ -71,7 +78,7 @@
                                 <span class="scm-label w-24 text-signal" dir="ltr">{{ $course->code }}</span>
                                 <span class="min-w-0 flex-1">
                                     <span class="block font-medium">{{ $course->translated('title') }}@if ($course->intake) <span class="ms-2 rounded-full bg-signal/10 px-2 py-0.5 text-xs font-normal text-signal" dir="auto">{{ $course->intake }}</span>@endif</span>
-                                    <span class="text-sm text-dust">{{ $course->program?->translated('name') }}</span>
+                                    <span class="text-sm text-dust">{{ $course->is_university_requirement ? __('University requirement') : $course->program?->label() }}</span>
                                 </span>
                                 <span class="text-sm text-dust">{{ __(':s students · :i instructors', ['s' => $course->students_count, 'i' => $course->instructors_count]) }}</span>
                                 @unless ($course->isPublished()) <span class="rounded-full bg-paper-200 px-3 py-1 text-xs dark:bg-ink-700">{{ __('Draft') }}</span> @endunless
