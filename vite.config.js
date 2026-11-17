@@ -1,7 +1,11 @@
 import tailwindcss from '@tailwindcss/vite';
+import react from '@vitejs/plugin-react';
 import laravel from 'laravel-vite-plugin';
 import { bunny } from 'laravel-vite-plugin/fonts';
+import { fileURLToPath } from 'node:url';
 import { defineConfig, lazyPlugins } from 'vite-plus';
+
+const atheer = fileURLToPath(new URL('./resources/js/atheer', import.meta.url));
 
 export default defineConfig({
     plugins: lazyPlugins(() => [
@@ -9,6 +13,8 @@ export default defineConfig({
             input: [
                 'resources/css/app.css',
                 'resources/js/app.js',
+                // ATHEER's editors (React), loaded only on ATHEER project pages.
+                'resources/js/atheer/main.tsx',
             ],
             refresh: true,
             fonts: [
@@ -17,8 +23,17 @@ export default defineConfig({
                 }),
             ],
         }),
+        react({ include: /resources\/js\/atheer\/.*\.(t|j)sx?$/ }),
         tailwindcss(),
     ]),
+    resolve: {
+        alias: [
+            // ATHEER's code imports from "@/…" and a few Next.js modules, as in the desktop app.
+            { find: /^next\/navigation$/, replacement: `${atheer}/shims/next-navigation.ts` },
+            { find: /^next\/link$/, replacement: `${atheer}/shims/next-link.tsx` },
+            { find: /^@\//, replacement: `${atheer}/` },
+        ],
+    },
     server: {
         cors: true,
         watch: {

@@ -8,11 +8,20 @@
     },
     "dependencies": {
         "@tailwindcss/vite": "^4.1.11",
+        "@vitejs/plugin-react": "^6.3.0",
         "concurrently": "^10.0.3",
+        "docx": "^9.7.1",
+        "jspdf": "^4.2.1",
         "laravel-vite-plugin": "^3.1",
+        "lucide-react": "^1.74.0",
+        "mammoth": "^1.12.0",
+        "pdfjs-dist": "^6.5.438",
+        "react": "^19.3.1",
+        "react-dom": "^19.3.1",
         "tailwindcss": "^4.0.7",
         "vite": "^8.0.0",
-        "vite-plus": "0.3.0"
+        "vite-plus": "0.3.0",
+        "xlsx": "^0.18.5"
     },
     "optionalDependencies": {
         "@laravel/multiplex": "^0.4.1",

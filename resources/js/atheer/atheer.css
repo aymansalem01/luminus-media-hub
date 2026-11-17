@@ -1,0 +1,68 @@
+/* ATHEER editor styles, from the desktop app's globals.css (without its
+   window frame and Tailwind layers). Scoped to the editor area. */
+
+:root {
+  --color-background: var(--c-0a0e17);
+  --color-surface: var(--c-0e131f);
+  --color-border: var(--c-233149);
+  --color-gold: var(--c-6b93c9);
+  --color-text-primary: var(--c-e6ebf5);
+  --color-text-muted: var(--c-586b8a);
+  --paper-bg: #1b2336;
+  --paper-bg2: #232d47;
+  --paper-line: #2e3a5a;
+  --paper-text: #dfe6f2;
+  --paper-text-dim: #93a0bb;
+  --paper-ph: #586b8a;
+}
+:root[data-theme="light"] {
+  --paper-bg: #fbfaf6;
+  --paper-bg2: #efede6;
+  --paper-line: #ddd9cf;
+  --paper-text: #111110;
+  --paper-text-dim: #333330;
+  --paper-ph: #b0aca2;
+}
+
+#atheer-root {
+  background: var(--color-background);
+  color: var(--color-text-primary);
+  font-family: "DM Sans", sans-serif;
+  -webkit-font-smoothing: antialiased;
+}
+html[lang="ar"] #atheer-root { font-family: "Tajawal", sans-serif; }
+#atheer-root * { border-color: var(--color-border); }
+#atheer-root ::selection { background-color: var(--color-gold); color: var(--color-background); }
+#atheer-root ::-webkit-scrollbar { width: 6px; height: 6px; }
+#atheer-root ::-webkit-scrollbar-track { background: var(--color-surface); }
+#atheer-root ::-webkit-scrollbar-thumb { background: var(--color-border); border-radius: 3px; }
+
+/* Director comment highlight on the screenplay page */
+.majarra-sp [data-note] { background: rgba(107, 147, 201, 0.26); border-radius: 2px; cursor: pointer; transition: background 0.15s; }
+.majarra-sp [data-note]:hover { background: rgba(107, 147, 201, 0.42); }
+.majarra-sp [data-note].sp-note-active { background: rgba(107, 147, 201, 0.52); }
+
+/* Screenplay single-contentEditable surface */
+.majarra-sp { outline: none; }
+.majarra-sp > div[data-type] {
+  font-family: 'Courier Prime', 'Cousine', 'Courier New', Courier, monospace;
+  font-size: 12px; line-height: 1.75; color: var(--paper-text);
+  min-height: 1.75em; white-space: pre-wrap; word-break: break-word; box-sizing: border-box;
+}
+.majarra-sp > div[data-type="scene_heading"] { font-weight: 700; text-transform: uppercase; margin-top: 28px; letter-spacing: .01em; }
+.majarra-sp > div[data-type="action"] { margin-top: 12px; }
+.majarra-sp > div[data-type="character"] { font-weight: 700; text-transform: uppercase; margin-top: 20px; margin-left: 37%; width: 63%; }
+.majarra-sp > div[data-type="dialogue"] { margin-left: 17%; width: 66%; margin-top: 2px; }
+.majarra-sp > div[data-type="parenthetical"] { margin-left: 27%; width: 46%; font-style: italic; color: var(--paper-text-dim); margin-top: 2px; }
+.majarra-sp > div[data-type="transition"] { text-transform: uppercase; text-align: right; margin-top: 20px; letter-spacing: .02em; }
+.majarra-sp > div[data-empty]::before { content: attr(data-ph); color: var(--paper-ph); font-style: italic; pointer-events: none; }
+[dir="rtl"] .majarra-sp > div[data-type] { font-family: 'Cousine', 'Tajawal', sans-serif; }
+[dir="rtl"] .majarra-sp > div[data-type="scene_heading"] { text-transform: none; letter-spacing: 0; }
+[dir="rtl"] .majarra-sp > div[data-type="character"] { text-transform: none; margin-left: 0; width: auto; text-align: center; }
+[dir="rtl"] .majarra-sp > div[data-type="dialogue"] { margin-left: 15%; margin-right: 15%; width: auto; text-align: center; }
+[dir="rtl"] .majarra-sp > div[data-type="parenthetical"] { margin-left: 20%; margin-right: 20%; width: auto; text-align: center; }
+[dir="rtl"] .majarra-sp > div[data-type="transition"] { text-transform: none; text-align: left; }
+
+[contenteditable][data-placeholder]:empty::before { content: attr(data-placeholder); color: var(--paper-ph); pointer-events: none; font-style: italic; }
+
+@keyframes spin { to { transform: rotate(360deg); } }

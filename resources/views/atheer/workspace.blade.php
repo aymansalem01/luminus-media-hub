@@ -29,10 +29,10 @@
             @foreach ($sections as $group => $items)
                 <p class="scm-label px-3 pb-2 pt-3 text-dust-light">{{ $group }}</p>
                 @foreach ($items as [$slug, $label, $icon])
-                    <span @class(['flex items-center gap-3 rounded-xl px-3 py-2 text-sm', 'bg-white/10' => $slug === 'screenplay', 'text-dust-light' => $slug !== 'screenplay'])>
+                    <a @if (in_array($slug, \App\Http\Controllers\Atheer\ProjectController::SECTIONS, true)) href="{{ route('atheer.section', [$project, $slug]) }}" @endif @class(['flex items-center gap-3 rounded-xl px-3 py-2 text-sm', 'bg-white/10 hover:bg-white/20' => $slug === 'screenplay', 'text-dust-light' => $slug !== 'screenplay'])>
                         <svg class="size-4 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" aria-hidden="true"><path d="{{ $icon }}"/></svg>
                         <span class="flex-1">{{ $label }}</span>
-                    </span>
+                    </a>
                 @endforeach
             @endforeach
         </aside>

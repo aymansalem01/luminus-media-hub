@@ -76,6 +76,34 @@ class ProjectController extends Controller
         ]);
     }
 
+    /** The sections of a project that already run on the web. */
+    public const SECTIONS = ['screenplay'];
+
+    /** One editor section (React), full height, with the hub's bar on top. */
+    public function section(Request $request, Project $project, string $section): View
+    {
+        Gate::authorize('view', $project);
+        abort_unless(in_array($section, self::SECTIONS, true), 404);
+
+        $canEdit = Gate::allows('update', $project);
+
+        return view('atheer.editor', [
+            'project' => $project->load(['owner', 'members']),
+            'section' => $section,
+            'canEdit' => $canEdit,
+            'role' => $this->roleLabel($request->user(), $project),
+            'boot' => [
+                'projectId' => $project->id,
+                'section' => $section,
+                'canEdit' => $canEdit,
+                'dataUrl' => route('atheer.data', $project),
+                'csrf' => csrf_token(),
+                'lang' => app()->getLocale() === 'en' ? 'en' : 'ar',
+                'localeUrl' => route('locale.switch', '__LANG__'),
+            ],
+        ]);
+    }
+
     public function update(Request $request, Project $project): RedirectResponse
     {
         Gate::authorize('manage', $project);
