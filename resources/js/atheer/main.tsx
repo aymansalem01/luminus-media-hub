@@ -16,6 +16,7 @@ const SECTIONS: Record<string, LazyExoticComponent<ComponentType>> = {
   crew: lazy(() => import("@/pages/CrewPage")),
   characters: lazy(() => import("@/pages/CharactersPage")),
   shots: lazy(() => import("@/pages/ShotsPage")),
+  storyboard: lazy(() => import("@/pages/StoryboardPage")),
   callsheets: lazy(() => import("@/pages/CallSheetsPage")),
   scratchpad: lazy(() => import("@/pages/ScratchpadPage")),
 };

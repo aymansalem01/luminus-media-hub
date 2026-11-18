@@ -31,6 +31,7 @@ export default defineConfig({
             // ATHEER's code imports from "@/…" and a few Next.js modules, as in the desktop app.
             { find: /^next\/navigation$/, replacement: `${atheer}/shims/next-navigation.ts` },
             { find: /^next\/link$/, replacement: `${atheer}/shims/next-link.tsx` },
+            { find: /^next\/dynamic$/, replacement: `${atheer}/shims/next-dynamic.tsx` },
             { find: /^@\//, replacement: `${atheer}/` },
         ],
     },

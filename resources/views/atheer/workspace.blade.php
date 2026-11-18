@@ -14,7 +14,7 @@
             <div class="rounded-3xl bg-paper-50 p-8 ring-1 ring-paper-200 dark:bg-ink-800 dark:ring-ink-700">
                 <p class="scm-label text-signal">{{ __('ATHEER') }}</p>
                 <h2 class="mt-2 font-display text-2xl font-semibold">{{ __('Open a section to start') }}</h2>
-                <p class="mt-3 max-w-2xl leading-relaxed text-dust">{{ __('Everything is saved on the server as you work. The Storyboard is still moving over from the desktop app.') }}</p>
+                <p class="mt-3 max-w-2xl leading-relaxed text-dust">{{ __('Everything is saved on the server as you work.') }}</p>
                 <a href="{{ route('atheer.section', [$project, 'screenplay']) }}" class="scm-btn-primary mt-5 inline-flex">{{ __('Open the Screenplay') }}</a>
             </div>
 

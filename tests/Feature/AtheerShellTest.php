@@ -127,7 +127,7 @@ it('opens every web section for people who can see the project, read-only for Vi
     $viewer = User::factory()->schoolStudent()->create();
     share($this->project, $viewer, 'viewer');
     $sections = App\Http\Controllers\Atheer\ProjectController::SECTIONS;
-    expect($sections)->toContain('screenplay', 'crew', 'scratchpad')->not->toContain('storyboard');
+    expect($sections)->toContain('screenplay', 'crew', 'scratchpad', 'storyboard');
 
     foreach ($sections as $section) {
         $this->actingAs($this->owner)->get(route('atheer.section', [$this->project, $section]))->assertOk()
@@ -136,7 +136,7 @@ it('opens every web section for people who can see the project, read-only for Vi
             ->assertSee('&quot;canEdit&quot;:false', false);
     }
 
-    $this->actingAs($this->owner)->get(route('atheer.section', [$this->project, 'storyboard']))->assertNotFound();
+    $this->actingAs($this->owner)->get(route('atheer.section', [$this->project, 'nothing']))->assertNotFound();
     $this->actingAs($this->classmate)->get(route('atheer.section', [$this->project, 'screenplay']))->assertForbidden();
 });
 
