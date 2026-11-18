@@ -47,7 +47,7 @@ class LmsDemoSeeder extends Seeder
         ]);
         $course->programs()->syncWithoutDetaching([$program->id]);
         $course->instructors()->syncWithoutDetaching([$instructor->id]);
-        $course->students()->syncWithoutDetaching([$student->id]);
+        $course->enrol([$student->id]);
 
         if ($course->lessons()->doesntExist()) {
             $shot = $course->lessons()->create(['title_en' => 'The Shot', 'title_ar' => 'اللقطة', 'position' => 1]);

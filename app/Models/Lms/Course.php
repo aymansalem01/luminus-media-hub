@@ -171,7 +171,37 @@ class Course extends Model
     /** @return BelongsToMany<User, $this> */
     public function students(): BelongsToMany
     {
-        return $this->belongsToMany(User::class, 'lms_enrollments', 'course_id', 'user_id')->withTimestamps();
+        // Only enrolled students: a withdrawn student loses access everywhere at once.
+        return $this->belongsToMany(User::class, 'lms_enrollments', 'course_id', 'user_id')
+            ->withTimestamps()->wherePivot('status', 'enrolled');
+    }
+
+    /**
+     * Everyone ever enrolled, withdrawn included, for the roster.
+     *
+     * @return BelongsToMany<User, $this>
+     */
+    public function rosterStudents(): BelongsToMany
+    {
+        return $this->belongsToMany(User::class, 'lms_enrollments', 'course_id', 'user_id')
+            ->withTimestamps()->withPivot(['status', 'withdrawn_at']);
+    }
+
+    /**
+     * Enrol students, reinstating any who had been withdrawn.
+     *
+     * @param  iterable<int>  $userIds
+     */
+    public function enrol(iterable $userIds): void
+    {
+        $now = now();
+        $rows = collect($userIds)->unique()->map(fn ($id) => [
+            'course_id' => $this->id, 'user_id' => (int) $id, 'status' => 'enrolled', 'withdrawn_at' => null, 'created_at' => $now, 'updated_at' => $now,
+        ])->values()->all();
+
+        if ($rows) {
+            \Illuminate\Support\Facades\DB::table('lms_enrollments')->upsert($rows, ['course_id', 'user_id'], ['status', 'withdrawn_at', 'updated_at']);
+        }
     }
 
     /** @return HasMany<Lesson, $this> */

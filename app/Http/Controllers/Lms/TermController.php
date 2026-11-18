@@ -225,7 +225,7 @@ class TermController extends Controller
                     'title_ar' => $subject->title_ar,
                     'title_en' => $subject->title_en,
                 ], CourseDuplicator::PARTS);
-                $course->students()->syncWithoutDetaching($studentIds);
+                $course->enrol($studentIds);
                 if ($publish) {
                     $course->update(['status' => Course::STATUS_PUBLISHED]);
                 }

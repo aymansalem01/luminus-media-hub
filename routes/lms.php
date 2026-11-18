@@ -1,12 +1,15 @@
 <?php
 
 use App\Http\Controllers\Lms\AdminController;
+use App\Http\Controllers\Lms\AnalyticsController;
 use App\Http\Controllers\Lms\AssignmentController;
 use App\Http\Controllers\Lms\ContentController;
 use App\Http\Controllers\Lms\CourseController;
 use App\Http\Controllers\Lms\DiscussionController;
 use App\Http\Controllers\Lms\GradeController;
+use App\Http\Controllers\Lms\PortfolioController;
 use App\Http\Controllers\Lms\QuizController;
+use App\Http\Controllers\Lms\RosterController;
 use App\Http\Controllers\Lms\TermController;
 use Illuminate\Support\Facades\Route;
 
@@ -54,6 +57,14 @@ Route::middleware(['auth', 'verified'])->prefix('lms')->name('lms.')->group(func
     Route::get('/live', [CourseController::class, 'live'])->name('live');
     Route::get('/assignments', [AssignmentController::class, 'mine'])->name('assignments.mine');
     Route::get('/grading', [AssignmentController::class, 'queue'])->name('grading.queue');
+    Route::get('/roster', [RosterController::class, 'index'])->name('roster');
+    Route::get('/analytics', [AnalyticsController::class, 'index'])->name('analytics');
+    Route::get('/portfolio', [PortfolioController::class, 'mine'])->name('portfolio.mine');
+    Route::post('/portfolio', [PortfolioController::class, 'store'])->middleware('throttle:20,1')->name('portfolio.store');
+    Route::get('/portfolio/items/{item}/file', [PortfolioController::class, 'file'])->name('portfolio.file');
+    Route::put('/portfolio/items/{item}', [PortfolioController::class, 'update'])->name('portfolio.update');
+    Route::delete('/portfolio/items/{item}', [PortfolioController::class, 'destroy'])->name('portfolio.destroy');
+    Route::get('/portfolio/{student}', [PortfolioController::class, 'show'])->whereNumber('student')->name('portfolio.show');
 
     // Courses
     Route::prefix('courses/{course}')->group(function () {
@@ -120,6 +131,11 @@ Route::middleware(['auth', 'verified'])->prefix('lms')->name('lms.')->group(func
         Route::delete('/discussions/{topic}/replies/{reply}', [DiscussionController::class, 'destroyReply'])->name('discussions.replies.destroy');
 
         // Instructors and admins only (policy "teach")
+        Route::get('/roster', [RosterController::class, 'course'])->name('course.roster');
+        Route::get('/progress', [RosterController::class, 'progress'])->name('course.progress');
+        Route::post('/roster', [RosterController::class, 'add'])->name('course.roster.add');
+        Route::post('/roster/{student}/withdraw', [RosterController::class, 'withdraw'])->name('course.roster.withdraw');
+        Route::post('/roster/{student}/reinstate', [RosterController::class, 'reinstate'])->name('course.roster.reinstate');
         Route::get('/admin', [ContentController::class, 'admin'])->name('course.admin');
         Route::post('/admin/duplicate', [ContentController::class, 'duplicate'])->name('course.duplicate');
         Route::get('/content/export', [ContentController::class, 'export'])->name('content.export');

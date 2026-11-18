@@ -30,14 +30,14 @@
             ['lms.courses', __('My Courses'), 'courses', ['lms.courses', 'lms.course', 'lms.course.*', 'lms.topic*']],
             ['lms.assignments.mine', __('Assignments'), 'tasks', 'lms.assignments.mine'],
             ['lms.live', __('Live Sessions'), 'live', 'lms.live'],
-            [null, __('My Portfolio'), 'work', null],
+            ['lms.portfolio.mine', __('My Portfolio'), 'work', ['lms.portfolio.mine', 'lms.portfolio.show']],
         ],
         'instructor' => [
             ['lms.home', __('Dashboard'), 'dashboard', 'lms.home'],
             ['lms.courses', __('My Courses'), 'courses', ['lms.courses', 'lms.course', 'lms.course.*', 'lms.topic*', 'lms.topics.*']],
             ['lms.grading.queue', __('Grading Queue'), 'tasks', 'lms.grading.queue'],
             ['lms.live', __('Live Sessions'), 'live', 'lms.live'],
-            [null, __('Class Roster'), 'people', null],
+            ['lms.roster', __('Class Roster'), 'people', 'lms.roster'],
         ],
         'admin' => [
             ['lms.home', __('Dashboard'), 'dashboard', 'lms.home'],
@@ -48,7 +48,8 @@
             ['lms.admin.imports', __('Imports'), 'page', 'lms.admin.imports'],
             ['lms.grading.queue', __('Grading Queue'), 'tasks', 'lms.grading.queue'],
             ['lms.live', __('Live Sessions'), 'live', 'lms.live'],
-            [null, __('Analytics'), 'chart', null],
+            ['lms.analytics', __('Analytics'), 'chart', 'lms.analytics'],
+            ['lms.roster', __('Class Roster'), 'people', 'lms.roster'],
             ['admin.landing.edit', __('Content Editor'), 'page', 'admin.landing.*'],
         ],
     ][$role];

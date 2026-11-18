@@ -25,8 +25,8 @@
         array_push($tabs,
             [__('Rubrics'), 'lms.rubrics', ['lms.rubrics', 'lms.rubrics.*']],
             [__('Grading'), 'lms.grading', 'lms.grading'],
-            [__('Progress'), null, null],
-            [__('Class Roster'), null, null],
+            [__('Progress'), 'lms.course.progress', 'lms.course.progress'],
+            [__('Class Roster'), 'lms.course.roster', 'lms.course.roster*'],
             [__('Course Admin'), 'lms.course.admin', 'lms.course.admin'],
         );
     }

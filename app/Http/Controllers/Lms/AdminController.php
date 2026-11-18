@@ -226,7 +226,7 @@ class AdminController extends Controller
                 : __('No instructor account has this email.')])->withInput();
         }
 
-        $course->{$kind}()->syncWithoutDetaching([$user->id]);
+        $kind === 'students' ? $course->enrol([$user->id]) : $course->instructors()->syncWithoutDetaching([$user->id]);
 
         return back()->with('success', __(':name was added.', ['name' => $user->name]));
     }
