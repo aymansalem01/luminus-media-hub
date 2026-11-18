@@ -186,7 +186,8 @@ class GradeController extends Controller
         $studentIds = $course->students()->pluck('users.id')->all();
         $release = $request->input('action') === 'release';
 
-        DB::transaction(function () use ($request, $items, $studentIds, $release) {
+        $notified = collect();
+        DB::transaction(function () use ($request, $items, $studentIds, $release, &$notified) {
             // Only this course's items and its enrolled students are ever written.
             foreach ((array) $request->input('scores', []) as $itemId => $row) {
                 $item = $items->get((int) $itemId);
@@ -210,10 +211,16 @@ class GradeController extends Controller
             }
 
             if ($release) {
-                GradeEntry::whereIn('grade_item_id', $items->keys())->whereIn('student_id', $studentIds)
-                    ->whereNotNull('score')->whereNull('released_at')->update(['released_at' => now()]);
+                $pending = GradeEntry::whereIn('grade_item_id', $items->keys())->whereIn('student_id', $studentIds)
+                    ->whereNotNull('score')->whereNull('released_at');
+                $notified = (clone $pending)->distinct()->pluck('student_id');
+                $pending->update(['released_at' => now()]);
             }
         });
+
+        if ($notified->isNotEmpty()) {
+            \App\Support\Notify::userIds($notified, 'grade', 'New grades are out in :course.', ['course' => $course->code], route('lms.grades', $course));
+        }
 
         return back()->with('success', $release ? __('Scores saved and all grades released to students.') : __('Scores saved. Unreleased grades stay hidden from students.'));
     }

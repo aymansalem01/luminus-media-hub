@@ -1161,5 +1161,18 @@
     "Biggest courses in :code": "أكبر المقررات في :code",
     "Biggest courses": "أكبر المقررات",
     "No courses have been opened yet.": "لم يُفتح أي مقرر بعد.",
-    "Nothing to show yet.": "لا شيء لعرضه بعد."
+    "Nothing to show yet.": "لا شيء لعرضه بعد.",
+    "New assignment in :course: :title": "واجب جديد في :course: :title",
+    "Your grade for :title is out.": "صدرت درجتك في :title.",
+    "New grades are out in :course.": "صدرت درجات جديدة في :course.",
+    ":name replied to \":title\"": "ردّ :name على «:title»",
+    "Announcement in :course: :title": "إعلان في :course: :title",
+    ":name shared the ATHEER project \":title\" with you.": "شارك :name معك مشروع أثير «:title».",
+    "Mark all as read": "تعليم الكل كمقروء",
+    "All notifications marked as read.": "عُلّمت كل الإشعارات كمقروءة.",
+    "Unread": "غير مقروء",
+    "No notifications yet.": "لا إشعارات بعد.",
+    "{1} 1 unread notification|[2,*] :count unread notifications": "{1} إشعار واحد غير مقروء|[2,*] :count إشعارات غير مقروءة",
+    "Light or dark": "فاتح أو داكن",
+    "Switch between light and dark": "التبديل بين الوضع الفاتح والداكن"
 }

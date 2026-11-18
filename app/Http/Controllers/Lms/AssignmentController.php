@@ -8,6 +8,7 @@ use App\Models\Lms\Course;
 use App\Models\Lms\GradeEntry;
 use App\Models\Lms\Submission;
 use App\Support\LmsViewMode;
+use App\Support\Notify;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Gate;
@@ -95,7 +96,10 @@ class AssignmentController extends Controller
     {
         Gate::authorize('teach', $course);
 
-        $course->assignments()->create($this->data($request, $course));
+        $assignment = $course->assignments()->create($this->data($request, $course));
+        if ($assignment->status === 'published') {
+            $this->announceAssignment($course, $assignment);
+        }
 
         return redirect()->route('lms.assignments', $course)->with('success', __('Assignment created. Its grade item was added to the gradebook.'));
     }
@@ -113,7 +117,11 @@ class AssignmentController extends Controller
         Gate::authorize('teach', $course);
         $this->ensureIn($course, $assignment);
 
+        $wasPublished = $assignment->status === 'published';
         $assignment->update($this->data($request, $course));
+        if (! $wasPublished && $assignment->status === 'published') {
+            $this->announceAssignment($course, $assignment);
+        }
 
         return redirect()->route('lms.assignment', [$course, $assignment])->with('success', __('Assignment updated.'));
     }
@@ -252,10 +260,14 @@ class AssignmentController extends Controller
             'score' => $score, 'feedback' => $data['feedback'] ?? null, 'rubric_selection' => $selection ?: null,
             'graded_by' => $request->user()->id, 'graded_at' => now(),
         ]);
+        $newlyReleased = $data['action'] === 'release' && $entry->released_at === null;
         if ($data['action'] === 'release') {
             $entry->released_at = now();
         }
         $entry->save();
+        if ($newlyReleased) {
+            Notify::userIds([$submission->student_id], 'grade', 'Your grade for :title is out.', ['title' => $assignment->title], route('lms.assignment', [$course, $assignment]));
+        }
 
         return redirect()->route('lms.assignment', [$course, $assignment])->with('success', $data['action'] === 'release'
             ? __('Grade saved and released to the student.')
@@ -263,6 +275,11 @@ class AssignmentController extends Controller
     }
 
     // ── helpers ──────────────────────────────────────────────────────────
+
+    private function announceAssignment(Course $course, Assignment $assignment): void
+    {
+        Notify::courseStudents($course, 'assignment', 'New assignment in :course: :title', ['title' => $assignment->title], route('lms.assignment', [$course, $assignment]));
+    }
 
     /** @return array<string, mixed> */
     private function data(Request $request, Course $course): array

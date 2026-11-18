@@ -67,7 +67,9 @@
                     {{ $isArabic ? 'English' : 'العربية' }}
                 </a>
 
+                <x-hub.theme-toggle />
                 @auth
+                    <x-hub.notification-bell />
                     <a href="{{ route('profile.edit') }}" class="hidden size-9 items-center justify-center rounded-full bg-ink-700 text-xs font-semibold sm:flex" title="{{ auth()->user()->name }}">
                         {{ auth()->user()->initials() }}
                     </a>

@@ -72,6 +72,13 @@ class DiscussionController extends Controller
             $topic->forceFill(['last_activity_at' => now()])->save();
         });
 
+        // Tell whoever started the topic, if it wasn't them replying and they still have the course.
+        $author = $topic->author;
+        if ($author && Gate::forUser($author)->allows('view', $course)) {
+            \App\Support\Notify::users($author, 'reply', ':name replied to ":title"', ['name' => $request->user()->name, 'title' => $topic->title],
+                route('lms.discussions.show', [$course, $topic]).'#latest', except: $request->user());
+        }
+
         return redirect()->to(route('lms.discussions.show', [$course, $topic]).'#latest');
     }
 
@@ -132,6 +139,12 @@ class DiscussionController extends Controller
         }
 
         Announcement::create($data + ['author_id' => $request->user()->id]);
+
+        // A course announcement reaches its students' bells; college-wide ones stay on the noticeboard.
+        if (filled($data['course_id'] ?? null)) {
+            $course = Course::findOrFail($data['course_id']);
+            \App\Support\Notify::courseStudents($course, 'announcement', 'Announcement in :course: :title', ['title' => $data['title']], route('lms.course', $course));
+        }
 
         return back()->with('success', __('Announcement posted.'));
     }

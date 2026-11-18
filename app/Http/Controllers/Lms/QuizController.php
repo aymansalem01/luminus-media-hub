@@ -326,7 +326,10 @@ class QuizController extends Controller
         Gate::authorize('teach', $course);
         $this->ensureIn($course, $quiz);
 
-        GradeEntry::where('grade_item_id', $quiz->grade_item_id)->whereNotNull('score')->whereNull('released_at')->update(['released_at' => now()]);
+        $pending = GradeEntry::where('grade_item_id', $quiz->grade_item_id)->whereNotNull('score')->whereNull('released_at');
+        $students = (clone $pending)->pluck('student_id');
+        $pending->update(['released_at' => now()]);
+        \App\Support\Notify::userIds($students, 'grade', 'Your grade for :title is out.', ['title' => $quiz->title], route('lms.quiz', [$course, $quiz]));
 
         return back()->with('success', __('Quiz grades released to students.'));
     }

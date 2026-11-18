@@ -39,6 +39,11 @@ Route::middleware(['auth', 'verified'])->group(function () {
             AccountType::Buyer => 'home',
         });
     })->name('dashboard');
+
+    // The bell.
+    Route::get('notifications', [\App\Http\Controllers\NotificationController::class, 'index'])->name('notifications.index');
+    Route::post('notifications/read-all', [\App\Http\Controllers\NotificationController::class, 'readAll'])->name('notifications.read-all');
+    Route::get('notifications/{id}', [\App\Http\Controllers\NotificationController::class, 'open'])->whereUuid('id')->name('notifications.open');
 });
 
 require __DIR__.'/settings.php';

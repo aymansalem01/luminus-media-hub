@@ -85,6 +85,10 @@
     <input type="checkbox" id="lms-menu" class="peer sr-only" aria-hidden="true">
     <div class="sticky top-0 z-30 flex h-14 items-center justify-between bg-ink px-4 text-paper lg:hidden">
         <a href="{{ route('home') }}" class="flex items-center gap-1.5 font-display text-lg font-bold" dir="ltr">LUMINUS<span class="size-2 rounded-full bg-signal"></span></a>
+        <span class="ms-auto flex items-center">
+            <x-hub.notification-bell />
+            <x-hub.theme-toggle />
+        </span>
         <label for="lms-menu" class="flex size-10 cursor-pointer items-center justify-center rounded-full hover:bg-white/10" aria-label="{{ __('Menu') }}">
             <svg class="size-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16"/></svg>
         </label>
@@ -141,11 +145,12 @@
                     <svg class="size-4 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="{{ $icons['user'] }}"/></svg>
                     <span>{{ __('Profile & Settings') }}</span>
                 </a>
-                <span class="{{ $item }} cursor-default text-dust/60">
+                @php($unreadNotices = $user->unreadNotifications()->count())
+                <a href="{{ route('notifications.index') }}" @class([$item, 'bg-white/10 text-paper' => request()->routeIs('notifications.*'), 'text-dust-light hover:bg-white/5 hover:text-paper' => ! request()->routeIs('notifications.*')])>
                     <svg class="size-4 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="{{ $icons['bell'] }}"/></svg>
                     <span>{{ __('Notifications') }}</span>
-                    <span class="ms-auto rounded-full bg-white/5 px-2 py-0.5 text-[10px]">{{ __('Soon') }}</span>
-                </span>
+                    @if ($unreadNotices) <span class="ms-auto rounded-full bg-signal px-2 py-0.5 text-[10px] font-semibold text-white" dir="ltr">{{ $unreadNotices > 9 ? '9+' : $unreadNotices }}</span> @endif
+                </a>
             </div>
 
             <div class="mt-4 border-t border-white/10 pt-4">
@@ -185,6 +190,10 @@
                 <span class="min-w-0">
                     <span class="block truncate text-sm font-medium">{{ $user->name }}</span>
                     <span class="block truncate text-xs text-dust">{{ ['admin' => __('Administrator'), 'instructor' => __('Instructor'), 'student' => __('Student')][$role] }}</span>
+                </span>
+                <span class="ms-auto flex items-center">
+                    <x-hub.notification-bell />
+                    <x-hub.theme-toggle />
                 </span>
             </div>
             <form method="POST" action="{{ route('logout') }}" class="mt-2">
