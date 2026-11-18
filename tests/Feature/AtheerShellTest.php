@@ -123,6 +123,23 @@ it('lets the owner rename and delete, and a member leave', function () {
     expect(Project::count())->toBe(0);
 });
 
+it('opens every web section for people who can see the project, read-only for Viewers', function () {
+    $viewer = User::factory()->schoolStudent()->create();
+    share($this->project, $viewer, 'viewer');
+    $sections = App\Http\Controllers\Atheer\ProjectController::SECTIONS;
+    expect($sections)->toContain('screenplay', 'crew', 'scratchpad')->not->toContain('storyboard');
+
+    foreach ($sections as $section) {
+        $this->actingAs($this->owner)->get(route('atheer.section', [$this->project, $section]))->assertOk()
+            ->assertSee('data-section="'.$section.'"', false)->assertSee('&quot;canEdit&quot;:true', false);
+        $this->actingAs($viewer)->get(route('atheer.section', [$this->project, $section]))->assertOk()
+            ->assertSee('&quot;canEdit&quot;:false', false);
+    }
+
+    $this->actingAs($this->owner)->get(route('atheer.section', [$this->project, 'storyboard']))->assertNotFound();
+    $this->actingAs($this->classmate)->get(route('atheer.section', [$this->project, 'screenplay']))->assertForbidden();
+});
+
 it('renders the ATHEER pages in Arabic and English', function () {
     share($this->project, $this->classmate, 'editor');
     foreach (['ar', 'en'] as $locale) {

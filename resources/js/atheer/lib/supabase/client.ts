@@ -108,8 +108,10 @@ class QueryBuilder<T = any> implements PromiseLike<Result<T>> {
     if (this.promise) return this.promise;
     const isWrite = this.mode !== "select";
     if (isWrite && !getBoot().canEdit) {
-      // Read-only (Viewer, lecturer, ended access): never even ask.
-      this.promise = Promise.resolve({ data: (this._single ? null : []) as T, error: { message: "read-only" } });
+      // Read-only (Viewer, lecturer, ended access): never even ask, and say so.
+      const message = getBoot().lang === "ar" ? "هذا المشروع للقراءة فقط بالنسبة لك." : "This project is read-only for you.";
+      showProblem(message);
+      this.promise = Promise.resolve({ data: (this._single ? null : []) as T, error: { message } });
       return this.promise;
     }
     const body = {

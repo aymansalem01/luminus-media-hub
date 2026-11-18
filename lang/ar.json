@@ -1083,5 +1083,10 @@
     ":name can no longer open this project.": "لم يعد بإمكان :name فتح هذا المشروع.",
     ":name shared an ATHEER project with you": "شارك :name مشروع أثير معك",
     ":name shared \":title\" with you as :role.": "شارك :name مشروع «:title» معك بصفة :role.",
-    "Open the project": "افتح المشروع"
+    "Open the project": "افتح المشروع",
+    "Project sections": "أقسام المشروع",
+    "Coming soon": "قريباً",
+    "Open a section to start": "افتح قسماً لتبدأ",
+    "Everything is saved on the server as you work. The Storyboard is still moving over from the desktop app.": "يُحفظ كل شيء على الخادم أثناء عملك. ما زال الستوري بورد ينتقل من تطبيق سطح المكتب.",
+    "Open the Screenplay": "افتح السيناريو"
 }

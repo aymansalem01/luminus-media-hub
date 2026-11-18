@@ -77,7 +77,7 @@ class ProjectController extends Controller
     }
 
     /** The sections of a project that already run on the web. */
-    public const SECTIONS = ['screenplay'];
+    public const SECTIONS = ['screenplay', 'schedule', 'budget', 'crew', 'characters', 'shots', 'callsheets', 'scratchpad'];
 
     /** One editor section (React), full height, with the hub's bar on top. */
     public function section(Request $request, Project $project, string $section): View

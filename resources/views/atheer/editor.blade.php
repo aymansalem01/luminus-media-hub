@@ -19,6 +19,11 @@
         @unless ($canEdit) <span class="rounded-full bg-white/10 px-3 py-0.5 text-xs">{{ __('Read-only') }}</span> @endunless
         <a href="{{ route('atheer.sharing', $project) }}" class="text-sm text-dust-light hover:text-paper">{{ __('Sharing') }}</a>
     </header>
-    <main id="atheer-root" class="min-h-0 flex-1" data-section="{{ $section }}" data-boot="{{ json_encode($boot) }}"></main>
+    <div class="flex min-h-0 flex-1">
+        <aside class="hidden w-52 shrink-0 overflow-y-auto border-e border-white/10 p-2 md:block">
+            @include('atheer.partials.section-nav', ['current' => $section])
+        </aside>
+        <main id="atheer-root" class="min-h-0 min-w-0 flex-1" data-section="{{ $section }}" data-boot="{{ json_encode($boot) }}"></main>
+    </div>
 </body>
 </html>
