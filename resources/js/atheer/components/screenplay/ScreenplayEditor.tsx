@@ -442,7 +442,8 @@ export default function ScreenplayEditor({
     ]).then(([{ data: spData }, { data: noteData }, { data: tagData }]) => {
       const arr: Block[] =
         spData?.blocks && Array.isArray(spData.blocks) && spData.blocks.length > 0
-          ? (spData.blocks as unknown as Block[]) : [emptyBlock("action")];
+          // Web: a line saved without text loads as an empty line instead of breaking the page.
+          ? (spData.blocks as unknown as Block[]).map((b) => ({ ...b, text: b.text ?? "" })) : [emptyBlock("action")];
       const ns = (noteData as Note[]) ?? [];
       const tg: ElementTag[] = ((tagData as any[]) ?? []).map((r) => ({
         ...r, category: r.majarra_elements?.category ?? "custom", name: r.majarra_elements?.name ?? r.quote,

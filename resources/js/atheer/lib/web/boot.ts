@@ -15,7 +15,13 @@ export function setBoot(b: Boot) {
   boot = b;
 }
 
+// Read from the page itself, so it works even when a module asks for the
+// settings while it is still loading (before main.tsx has run).
 export function getBoot(): Boot {
-  if (!boot) throw new Error("ATHEER started without its settings");
+  if (!boot) {
+    const raw = document.getElementById("atheer-root")?.dataset.boot;
+    if (!raw) throw new Error("ATHEER started without its settings");
+    boot = JSON.parse(raw) as Boot;
+  }
   return boot;
 }

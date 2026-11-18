@@ -21,6 +21,12 @@ return Application::configure(basePath: dirname(__DIR__))
             EnsureAccountIsActive::class,
         ]);
         $middleware->append(SecurityHeaders::class);
+
+        // ATHEER saves screenplay text exactly as written: an empty line stays
+        // "" (not null) and spaces are never trimmed.
+        $atheerData = fn (Request $request) => $request->is('atheer/projects/*/data');
+        $middleware->convertEmptyStringsToNull(except: [$atheerData]);
+        $middleware->trimStrings(except: [$atheerData]);
     })
     ->withExceptions(function (Exceptions $exceptions): void {
         $exceptions->shouldRenderJsonWhen(

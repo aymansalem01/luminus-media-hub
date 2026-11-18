@@ -35,7 +35,7 @@ export default function TitlePageEditor({ projectId }: { projectId: string }) {
       .single()
       .then(({ data: row }) => {
         if (!row) return;
-        const tp = row.title_page as Partial<TitlePageData>;
+        const tp = (row.title_page ?? {}) as Partial<TitlePageData>;
         setProjectTitle(row.title ?? "");
         setData({
           // leave empty unless the writer set a custom title — print falls back to the live project title

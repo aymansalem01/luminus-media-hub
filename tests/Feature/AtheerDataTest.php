@@ -32,6 +32,15 @@ it('saves and loads the screenplay the way the editor does (upsert on project_id
     expect(q($this->project, ['table' => 'majarra_projects', 'mode' => 'select', 'select' => 'title', 'filters' => [['col' => 'id', 'op' => '=', 'val' => $this->project->id]], 'single' => true])->json('data.title'))->toBe('Short Film');
 });
 
+it('keeps screenplay text exactly as written: empty lines and spaces', function () {
+    $this->actingAs($this->owner);
+    $blocks = [['id' => 'b1', 'type' => 'action', 'text' => ''], ['id' => 'b2', 'type' => 'dialogue', 'text' => '  مرحباً   ']];
+    q($this->project, ['table' => 'majarra_screenplay', 'mode' => 'upsert', 'payload' => ['project_id' => $this->project->id, 'blocks' => $blocks], 'on_conflict' => ['project_id']])->assertOk();
+
+    $saved = Record::where('table_name', 'majarra_screenplay')->first()->data['blocks'];
+    expect($saved[0]['text'])->toBe('')->and($saved[1]['text'])->toBe('  مرحباً   ');
+});
+
 it('handles insert, update with returning, ilike, order, embeds and delete', function () {
     $this->actingAs($this->owner);
     $el = q($this->project, ['table' => 'majarra_elements', 'mode' => 'insert', 'payload' => ['project_id' => 'whatever', 'category' => 'cast', 'name' => 'Sara', 'gallery' => ['a', 'b']], 'returning' => true, 'single' => true])->assertOk()->json('data');

@@ -95,7 +95,9 @@ class DataController extends Controller
     private function projectAsRow(Project $project): array
     {
         return [
-            ...$project->only(['id', 'owner_id', 'title', 'logline', 'genre', 'status', 'shoot_days', 'shoot_start', 'shoot_end', 'title_page']),
+            ...$project->only(['id', 'owner_id', 'title', 'logline', 'genre', 'status', 'shoot_days', 'shoot_start', 'shoot_end']),
+            // Always an object, as in the desktop app ({} until the writer fills it in).
+            'title_page' => $project->title_page ?: new \stdClass,
             'created_at' => $project->created_at?->toIso8601String(),
             'updated_at' => $project->updated_at?->toIso8601String(),
             // The desktop app asks for the member count this way.
