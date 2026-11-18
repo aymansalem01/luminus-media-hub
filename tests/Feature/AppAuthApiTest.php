@@ -92,3 +92,21 @@ it('allows only configured web origins', function () {
 
     $this->call('OPTIONS', '/api/app/login', [], [], [], ['HTTP_ORIGIN' => 'https://evil.example'])->assertForbidden();
 });
+
+it('issues under the address the request came in on, only if it is one of the hub\'s approved addresses', function () {
+    config(['hub.app_token.extra_issuers' => ['http://localhost:8300']]);
+    User::factory()->schoolStudent()->create(['email' => 'a@example.com']);
+
+    // A build made for the old OneAuth address talks to the hub on that address.
+    $old = test()->postJson('http://localhost:8300/api/app/login', ['username' => 'a@example.com', 'password' => 'password', 'app' => 'filmsim', 'device_id' => 'd'])->assertOk()->json('token');
+    expect(app(AppToken::class)->read($old)['iss'])->toBe('http://localhost:8300');
+    test()->postJson('http://localhost:8300/api/app/check', ['app' => 'filmsim'], ['Authorization' => 'Bearer '.$old])->assertOk();
+
+    // Any other address (a forged Host header) gets the main address, never its own.
+    $forged = test()->postJson('http://evil.example/api/app/login', ['username' => 'a@example.com', 'password' => 'password', 'app' => 'filmsim', 'device_id' => 'd'])->json('token');
+    expect(app(AppToken::class)->read($forged)['iss'])->toBe('http://hub.test');
+
+    // A token claiming an address that is not approved is not ours.
+    config(['hub.app_token.extra_issuers' => []]);
+    expect(app(AppToken::class)->read($old))->toBeNull();
+});

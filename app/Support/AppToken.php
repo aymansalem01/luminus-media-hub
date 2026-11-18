@@ -30,7 +30,7 @@ class AppToken
         $key = $this->key();
         $header = ['alg' => 'EdDSA', 'typ' => 'JWT', 'kid' => $key['kid']];
         $payload = array_filter([
-            'iss' => config('hub.app_token.issuer'),
+            'iss' => self::issuer(),
             'sub' => (string) $user->id,
             'username' => $user->email,
             'name' => $user->name,
@@ -78,7 +78,26 @@ class AppToken
 
         $payload = json_decode((string) self::unb64u($parts[1]), true);
 
-        return is_array($payload) && ($payload['iss'] ?? null) === config('hub.app_token.issuer') ? $payload : null;
+        return is_array($payload) && in_array($payload['iss'] ?? null, self::issuers(), true) ? $payload : null;
+    }
+
+    /**
+     * The address tokens are issued under: the one this request came in on,
+     * if it is one of the hub's own approved addresses, else the main one.
+     * The app checks "iss" against the server address it was built with, so
+     * the same hub can answer an app built for an older address.
+     */
+    public static function issuer(): string
+    {
+        $origin = request()?->getSchemeAndHttpHost();
+
+        return in_array($origin, self::issuers(), true) ? $origin : config('hub.app_token.issuer');
+    }
+
+    /** @return array<int, string> the main address and any extra approved ones */
+    public static function issuers(): array
+    {
+        return array_values(array_unique(array_filter([config('hub.app_token.issuer'), ...config('hub.app_token.extra_issuers', [])])));
     }
 
     /** @return array{alg: string, kid: string, ed25519_raw_base64: string} */

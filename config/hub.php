@@ -15,6 +15,10 @@ return [
     'app_token' => [
         // Must equal the ServerUrl the app is configured with (it checks "iss").
         'issuer' => rtrim((string) env('HUB_APP_TOKEN_ISSUER', env('APP_URL', 'http://localhost')), '/'),
+        // Other addresses of this same hub that may issue tokens, e.g. the old
+        // OneAuth address (http://localhost:8300) a current build was made for.
+        // Comma-separated; only an exact match of the request's own address counts.
+        'extra_issuers' => array_values(array_filter(array_map(fn ($u) => rtrim(trim($u), '/'), explode(',', (string) env('HUB_APP_TOKEN_EXTRA_ISSUERS', ''))))),
         'key_path' => storage_path('app/private/app-token-ed25519.json'),
         'offline_grace_days' => 7,
         'refresh_max_age_days' => 90,
