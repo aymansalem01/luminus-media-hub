@@ -121,6 +121,32 @@ export function exportAsTXT(blocks: Block[], title: string, tp: TitlePage = {}) 
 }
 
 // ─── PDF Export ───────────────────────────────────────────────────────────────
+// Latin text uses Courier, as screenplays always have. Any line with Arabic uses
+// Amiri (SIL Open Font License, /atheer-assets/fonts), with the PDF library's
+// own Arabic shaping (joined letters) and right-to-left ordering. A script that
+// is mostly Arabic gets the mirrored layout the print view uses.
+
+const ARABIC = /[؀-ۿݐ-ݿࢠ-ࣿﭐ-﷿ﹰ-﻿]/;
+const hasArabic = (s: string) => ARABIC.test(s);
+
+let amiriCache: Promise<{ regular: string; bold: string }> | null = null;
+
+/** The Amiri font files as base64, fetched once and only when a PDF needs them. */
+function loadAmiri() {
+  if (!amiriCache) {
+    const get = async (file: string) => {
+      const res = await fetch(`${window.location.origin}/atheer-assets/fonts/${file}`);
+      if (!res.ok) throw new Error(`Font ${file} could not be loaded`);
+      const bytes = new Uint8Array(await res.arrayBuffer());
+      let binary = "";
+      for (let i = 0; i < bytes.length; i += 0x8000) binary += String.fromCharCode(...bytes.subarray(i, i + 0x8000));
+      return btoa(binary);
+    };
+    amiriCache = Promise.all([get("Amiri-Regular.ttf"), get("Amiri-Bold.ttf")]).then(([regular, bold]) => ({ regular, bold }));
+    amiriCache.catch(() => { amiriCache = null; });
+  }
+  return amiriCache;
+}
 
 export async function exportAsPDF(blocks: Block[], title: string, tp: TitlePage = {}) {
   const { jsPDF } = await import("jspdf");
@@ -135,10 +161,45 @@ export async function exportAsPDF(blocks: Block[], title: string, tp: TitlePage 
   const marginT  = 25;
   const marginB  = 25;
   const textW    = pageW - marginL - marginR;  // ~147mm
+  const centerX  = marginL + textW / 2;
 
   const fontSize = 12;
   const lineH    = 6.35; // 12pt line height in mm (1pt = 0.353mm, ×1.5)
-  const charW    = pageW * 0.55; // character name center start
+
+  const allText = [title, tp.screenplay_title ?? "", tp.authors ?? "", ...blocks.map((b) => b.text)].join("\n");
+  const needsArabic = hasArabic(allText);
+  if (needsArabic) {
+    const amiri = await loadAmiri();
+    doc.addFileToVFS("Amiri-Regular.ttf", amiri.regular);
+    doc.addFont("Amiri-Regular.ttf", "Amiri", "normal");
+    doc.addFileToVFS("Amiri-Bold.ttf", amiri.bold);
+    doc.addFont("Amiri-Bold.ttf", "Amiri", "bold");
+  }
+
+  // Mostly Arabic → right-to-left page layout, like the print view.
+  const textBlocks = blocks.filter((b) => b.text.trim());
+  const rtl = textBlocks.length > 0 && textBlocks.filter((b) => hasArabic(b.text)).length * 2 >= textBlocks.length;
+
+  /** Pick the font for this text: Amiri for Arabic, Courier otherwise. */
+  function useFont(text: string | string[], bold = false) {
+    const s = Array.isArray(text) ? text.join(" ") : text;
+    doc.setFont(hasArabic(s) ? "Amiri" : "courier", bold ? "bold" : "normal");
+  }
+
+  /** Draw text; Arabic lines are reordered right-to-left by the PDF library. */
+  function put(text: string | string[], x: number, yPos: number, align: "left" | "right" | "center", bold = false) {
+    useFont(text, bold);
+    const s = Array.isArray(text) ? text.join(" ") : text;
+    const opts: Record<string, unknown> = { align };
+    if (hasArabic(s)) Object.assign(opts, { isInputVisual: false, isOutputVisual: true, isInputRtl: true, isOutputRtl: false });
+    doc.text(text, x, yPos, opts);
+  }
+
+  /** Wrap text to a width, measuring with the font it will be drawn in. */
+  function wrap(text: string, width: number, bold = false): string[] {
+    useFont(text, bold);
+    return doc.splitTextToSize(text, width);
+  }
 
   doc.setFont("courier", "normal");
   doc.setFontSize(fontSize);
@@ -150,7 +211,8 @@ export async function exportAsPDF(blocks: Block[], title: string, tp: TitlePage 
   function addPageNumber() {
     doc.setFontSize(10);
     doc.setFont("courier", "normal");
-    doc.text(`${pageNum}.`, pageW - marginR, marginT - 8, { align: "right" });
+    if (rtl) doc.text(`${pageNum}.`, marginL, marginT - 8, { align: "left" });
+    else doc.text(`${pageNum}.`, pageW - marginR, marginT - 8, { align: "right" });
     doc.setFontSize(fontSize);
   }
 
@@ -168,16 +230,16 @@ export async function exportAsPDF(blocks: Block[], title: string, tp: TitlePage 
   // ── Title page (unnumbered) ──
   const cx = pageW / 2;
   const ty = pageH * 0.42;
-  doc.setFont("courier", "bold");
   doc.setFontSize(14);
-  doc.text((tp.screenplay_title || title || "Untitled").toUpperCase(), cx, ty, { align: "center" });
-  doc.setFont("courier", "normal");
+  put((tp.screenplay_title || title || "Untitled").toUpperCase(), cx, ty, "center", true);
   doc.setFontSize(fontSize);
-  doc.text("Written by", cx, ty + 14, { align: "center" });
-  if (tp.authors) doc.text(tp.authors, cx, ty + 22, { align: "center" });
+  put(rtl ? "تأليف" : "Written by", cx, ty + 14, "center");
+  if (tp.authors) put(tp.authors, cx, ty + 22, "center");
   const bottomLines = [tp.copyright, tp.draft_info, tp.contact_info].filter(Boolean) as string[];
   bottomLines.forEach((l, i) => {
-    doc.text(l, marginL, pageH - marginB - (bottomLines.length - i) * lineH);
+    const yy = pageH - marginB - (bottomLines.length - i) * lineH;
+    if (rtl) put(l, pageW - marginR, yy, "right");
+    else put(l, marginL, yy, "left");
   });
 
   // ── Script starts on its own page, numbered from 1 ──
@@ -185,6 +247,11 @@ export async function exportAsPDF(blocks: Block[], title: string, tp: TitlePage 
   pageNum = 1;
   y = marginT;
   addPageNumber();
+
+  // Where each element goes. Right-to-left mirrors the page: headings and
+  // action hang from the right margin; names, dialogue and directions are centred.
+  const startX = rtl ? pageW - marginR : marginL;
+  const startAlign = rtl ? "right" : "left";
 
   for (const block of blocks) {
     if (!block.text.trim()) continue;
@@ -194,52 +261,48 @@ export async function exportAsPDF(blocks: Block[], title: string, tp: TitlePage 
       case "scene_heading": {
         checkPage(lineH * 2);
         y += lineH * 0.8;
-        doc.setFont("courier", "bold");
-        const wrapped = doc.splitTextToSize(block.text.toUpperCase(), textW);
+        const wrapped = wrap(block.text.toUpperCase(), textW, true);
         checkPage(wrapped.length * lineH);
-        doc.text(wrapped, marginL, y);
+        put(wrapped, startX, y, startAlign, true);
         y += wrapped.length * lineH;
-        doc.setFont("courier", "normal");
         break;
       }
 
       case "action": {
         y += lineH * 0.5;
-        const wrapped = doc.splitTextToSize(block.text, textW);
+        const wrapped = wrap(block.text, textW);
         checkPage(wrapped.length * lineH);
-        doc.text(wrapped, marginL, y);
+        put(wrapped, startX, y, startAlign);
         y += wrapped.length * lineH;
         break;
       }
 
       case "character": {
         y += lineH * 1.2;
-        doc.setFont("courier", "bold");
         checkPage(lineH);
-        // Center character name at ~3.7 inches from left
-        const charX = marginL + textW * 0.37;
-        doc.text(block.text.toUpperCase(), charX, y);
+        if (rtl) put(block.text, centerX, y, "center", true);
+        // Character name at ~3.7 inches from left
+        else put(block.text.toUpperCase(), marginL + textW * 0.37, y, "left", true);
         y += lineH;
-        doc.setFont("courier", "normal");
         break;
       }
 
       case "dialogue": {
-        const dialogueX = marginL + textW * 0.12;
         const dialogueW = textW * 0.65;
-        const wrapped = doc.splitTextToSize(block.text, dialogueW);
+        const wrapped = wrap(block.text, dialogueW);
         checkPage(wrapped.length * lineH);
-        doc.text(wrapped, dialogueX, y);
+        if (rtl) put(wrapped, centerX, y, "center");
+        else put(wrapped, marginL + textW * 0.12, y, "left");
         y += wrapped.length * lineH;
         break;
       }
 
       case "parenthetical": {
-        const parenX = marginL + textW * 0.22;
         const parenW = textW * 0.5;
-        const wrapped = doc.splitTextToSize(block.text, parenW);
+        const wrapped = wrap(block.text, parenW);
         checkPage(wrapped.length * lineH);
-        doc.text(wrapped, parenX, y);
+        if (rtl) put(wrapped, centerX, y, "center");
+        else put(wrapped, marginL + textW * 0.22, y, "left");
         y += wrapped.length * lineH;
         break;
       }
@@ -247,7 +310,8 @@ export async function exportAsPDF(blocks: Block[], title: string, tp: TitlePage 
       case "transition": {
         y += lineH * 0.8;
         checkPage(lineH);
-        doc.text(block.text.toUpperCase(), pageW - marginR, y, { align: "right" });
+        if (rtl) put(block.text, marginL, y, "left");
+        else put(block.text.toUpperCase(), pageW - marginR, y, "right");
         y += lineH;
         break;
       }
