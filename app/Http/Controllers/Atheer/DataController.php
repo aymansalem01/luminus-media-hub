@@ -5,10 +5,14 @@ namespace App\Http\Controllers\Atheer;
 use App\Http\Controllers\Controller;
 use App\Models\Atheer\Project;
 use App\Models\Atheer\Record;
+use App\Models\User;
+use App\Notifications\HubNotice;
+use Carbon\CarbonInterface;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Arr;
 use Illuminate\Support\Collection;
+use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Gate;
 use Illuminate\Support\Str;
@@ -29,6 +33,9 @@ use RuntimeException;
 class DataController extends Controller
 {
     private const MODES = ['select', 'insert', 'update', 'delete', 'upsert'];
+
+    /** @var array<int, true> People whose recent save this request replaces. */
+    private array $replacedEditors = [];
 
     public function query(Request $request, Project $project): JsonResponse
     {
@@ -59,15 +66,21 @@ class DataController extends Controller
             abort_unless(! isset($filter['val']) || is_scalar($filter['val']), 422);
         }
 
+        $this->replacedEditors = [];
+
         try {
             $data = $q['table'] === 'majarra_projects'
                 ? $this->projectRow($project, $q)
                 : $this->records($project, $q);
-
-            return response()->json(['data' => $data, 'error' => null]);
         } catch (RuntimeException $e) {
+            $this->replacedEditors = [];
+
             return response()->json(['data' => ($q['single'] ?? false) ? null : [], 'error' => ['message' => $e->getMessage()]], 422);
         }
+
+        $this->warnReplacedEditors($project);
+
+        return response()->json(['data' => $data, 'error' => null]);
     }
 
     // ── The project row itself ───────────────────────────────────────────
@@ -86,7 +99,10 @@ class DataController extends Controller
             throw new RuntimeException(__('This change is not allowed.'));
         }
         $changes = Arr::only($q['payload'], config('atheer.project_editable'));
-        $project->fill($changes)->save();
+        $this->noteReplacedEditor($project->updated_by, $project->updated_at);
+        $project->fill($changes);
+        $project->updated_by = auth()->id();
+        $project->save();
 
         return ($q['returning'] ?? false) ? $this->shape(collect([$this->projectAsRow($project->fresh())]), $q) : null;
     }
@@ -199,14 +215,68 @@ class DataController extends Controller
         $row['project_id'] = $project->id;
         $bytes = strlen((string) json_encode($row));
 
+        $quota = $project->owner->atheerQuotaBytes();
         $used = (int) Record::whereIn('project_id', Project::where('owner_id', $project->owner_id)->select('id'))->sum('bytes');
-        if ($used - (int) $record->bytes + $bytes > config('atheer.quota_bytes')) {
-            throw new RuntimeException(__('The project owner has used their :mb MB of storage. Delete images or old versions to make room.', ['mb' => intdiv(config('atheer.quota_bytes'), 1048576)]));
+        if ($used - (int) $record->bytes + $bytes > $quota) {
+            throw new RuntimeException(__('The project owner has used their :mb MB of storage. Delete images or old versions to make room.', ['mb' => number_format($quota / 1048576, 1)]));
         }
 
-        $record->fill(['data' => $row, 'bytes' => $bytes])->save();
+        $this->noteReplacedEditor($record->updated_by, $record->updated_at);
+        $record->fill(['data' => $row, 'bytes' => $bytes]);
+        $record->updated_by = auth()->id();
+        $record->save();
 
         return $record;
+    }
+
+    /**
+     * Remember who saved a row shortly before this request, so they can be
+     * told their change was replaced. The last save still wins.
+     */
+    private function noteReplacedEditor(?int $editorId, ?CarbonInterface $changedAt): void
+    {
+        $me = auth()->id();
+
+        if (! $editorId || $editorId === $me || ! $changedAt) {
+            return;
+        }
+
+        if ($changedAt->lt(now()->subMinutes((int) config('atheer.conflict_minutes')))) {
+            return;
+        }
+
+        $this->replacedEditors[$editorId] = true;
+    }
+
+    /**
+     * Warn the other editor once per project, so a busy autosave does not
+     * fill their bell. They only hear about it if they can still open the project.
+     */
+    private function warnReplacedEditors(Project $project): void
+    {
+        if ($this->replacedEditors === []) {
+            return;
+        }
+
+        $me = auth()->user();
+
+        foreach (User::whereIn('id', array_keys($this->replacedEditors))->get() as $editor) {
+            if (! Gate::forUser($editor)->allows('view', $project)) {
+                continue;
+            }
+
+            $key = 'atheer-conflict|'.$project->id.'|'.$editor->id;
+            if (! Cache::add($key, true, now()->addMinutes((int) config('atheer.conflict_notice_minutes')))) {
+                continue;
+            }
+
+            $editor->notify(new HubNotice(
+                'atheer',
+                ':name changed the ATHEER project ":title" while you were editing. Your last change may have been replaced.',
+                ['name' => $me->name, 'title' => $project->title],
+                route('atheer.project', $project),
+            ));
+        }
     }
 
     /**

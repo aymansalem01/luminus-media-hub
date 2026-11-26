@@ -4,6 +4,7 @@ use App\Models\Role;
 use App\Models\User;
 use Illuminate\Foundation\Inspiring;
 use Illuminate\Support\Facades\Artisan;
+use Illuminate\Support\Facades\Schedule;
 
 Artisan::command('inspire', function () {
     $this->comment(Inspiring::quote());
@@ -31,3 +32,6 @@ Artisan::command('scm:role {email} {role}', function (string $email, string $rol
 
     return 0;
 })->purpose('Assign a role (admin, instructor, student) to a user by email');
+
+// Day 0 and day 5 warnings, day 7 deletion, after ATHEER access ends.
+Schedule::command('atheer:retention')->dailyAt('02:00');

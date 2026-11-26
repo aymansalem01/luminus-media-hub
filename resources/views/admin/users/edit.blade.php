@@ -23,6 +23,10 @@
                 @endunless
                 <x-academy.field name="name" :label="__('Full name')" :value="$user->name" required maxlength="255" />
                 <x-academy.field name="email" type="email" :label="__('Email')" :value="$user->email" dir="ltr" required maxlength="255" />
+                <x-academy.field name="atheer_quota_mb" type="number" :label="__('ATHEER storage (MB)')"
+                    :value="$user->atheer_quota_bytes ? intdiv($user->atheer_quota_bytes, 1048576) : null"
+                    :hint="__('Leave empty for the default :mb MB. This is storage for all their ATHEER projects together.', ['mb' => intdiv(config('atheer.quota_bytes'), 1048576)])"
+                    dir="ltr" min="1" max="10240" />
                 @if ($user->isStaff())
                     <x-academy.field name="staff_role" type="select" :label="__('Staff role')" :value="$user->role?->code"
                         :options="['instructor' => __('Instructor'), 'admin' => __('Administrator')]" required />

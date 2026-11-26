@@ -13,11 +13,26 @@
 
 return [
 
-    // Storage per project owner. Admins can raise it per person later.
+    // Storage per project owner. An admin can raise it for one person.
     'quota_bytes' => 50 * 1024 * 1024,
 
     // Largest single save (one request).
     'max_request_bytes' => 8 * 1024 * 1024,
+
+    /*
+    | When the owner's access ends, their projects are deleted after a week:
+    | a warning on day 0, a final warning on day 5, deletion on day 7.
+    */
+    'retention_warning_days' => 5,
+    'retention_delete_days' => 7,
+
+    /*
+    | Two people editing one project: the last save wins, but the person who
+    | saved within this many minutes is told their change was replaced. The
+    | notice is sent at most once per person per project in the second window.
+    */
+    'conflict_minutes' => 15,
+    'conflict_notice_minutes' => 30,
 
     'tables' => [
         'majarra_screenplay' => ['id' => 'pk', 'project_id' => 'text', 'blocks' => 'json', 'locked' => 'bool', 'locked_at' => 'ts', 'updated_at' => 'updated'],

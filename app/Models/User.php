@@ -3,6 +3,7 @@
 namespace App\Models;
 
 use App\Enums\AccountType;
+use App\Models\Atheer\Project;
 use Carbon\CarbonInterface;
 use Database\Factories\UserFactory;
 use Illuminate\Contracts\Auth\MustVerifyEmail;
@@ -25,6 +26,7 @@ use Laravel\Fortify\TwoFactorAuthenticatable;
  * @property string $email
  * @property int|null $role_id
  * @property AccountType $account_type
+ * @property int|null $atheer_quota_bytes
  * @property bool $is_active
  * @property Carbon|null $deactivated_at
  * @property Carbon|null $email_verified_at
@@ -61,6 +63,7 @@ class User extends Authenticatable implements MustVerifyEmail
             'password' => 'hashed',
             'role_id' => 'integer',
             'account_type' => AccountType::class,
+            'atheer_quota_bytes' => 'integer',
             'is_active' => 'boolean',
             'deactivated_at' => 'datetime',
         ];
@@ -70,6 +73,12 @@ class User extends Authenticatable implements MustVerifyEmail
     public function toolGrants(): HasMany
     {
         return $this->hasMany(ToolGrant::class);
+    }
+
+    /** @return HasMany<Project, $this> */
+    public function atheerProjects(): HasMany
+    {
+        return $this->hasMany(Project::class, 'owner_id');
     }
 
     /**
@@ -139,6 +148,15 @@ class User extends Authenticatable implements MustVerifyEmail
             ->max('ends_at');
 
         return $lastDay ? now()->parse($lastDay)->endOfDay() : null;
+    }
+
+    /**
+     * How much ATHEER storage this person has: their own limit if an admin
+     * set one, otherwise the hub default.
+     */
+    public function atheerQuotaBytes(): int
+    {
+        return (int) ($this->atheer_quota_bytes ?? config('atheer.quota_bytes'));
     }
 
     /**

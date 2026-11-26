@@ -8,6 +8,7 @@ use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\BelongsToMany;
 use Illuminate\Database\Eloquent\Relations\HasMany;
+use Illuminate\Support\Carbon;
 
 /**
  * An ATHEER film project. Saved on the server only; it leaves only as
@@ -16,6 +17,10 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
  * @property string $id
  * @property int $owner_id
  * @property string $title
+ * @property int|null $updated_by
+ * @property Carbon|null $access_ended_at
+ * @property Carbon|null $access_warned_at
+ * @property Carbon|null $access_final_warned_at
  */
 class Project extends Model
 {
@@ -31,7 +36,13 @@ class Project extends Model
 
     protected function casts(): array
     {
-        return ['title_page' => 'array', 'shoot_days' => 'integer'];
+        return [
+            'title_page' => 'array',
+            'shoot_days' => 'integer',
+            'access_ended_at' => 'datetime',
+            'access_warned_at' => 'datetime',
+            'access_final_warned_at' => 'datetime',
+        ];
     }
 
     /** @return BelongsTo<User, $this> */

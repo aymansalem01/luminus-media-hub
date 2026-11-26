@@ -150,6 +150,32 @@ describe('account administration', function () {
             ->assertSessionHasErrors('tool_id');
     });
 
+    it('lets an admin raise one person\'s ATHEER storage above the default', function () {
+        $admin = User::factory()->admin()->create();
+        $buyer = User::factory()->buyer()->create();
+
+        expect($buyer->atheerQuotaBytes())->toBe(config('atheer.quota_bytes'));
+
+        $this->actingAs($admin)->put(route('admin.users.update', $buyer), [
+            'name' => $buyer->name,
+            'email' => $buyer->email,
+            'atheer_quota_mb' => '200',
+        ])->assertRedirect()->assertSessionHasNoErrors();
+
+        expect($buyer->fresh()->atheer_quota_bytes)->toBe(200 * 1048576)
+            ->and($buyer->fresh()->atheerQuotaBytes())->toBe(200 * 1048576);
+
+        // Clearing the field puts them back on the default.
+        $this->actingAs($admin)->put(route('admin.users.update', $buyer), [
+            'name' => $buyer->name,
+            'email' => $buyer->email,
+            'atheer_quota_mb' => '',
+        ])->assertRedirect()->assertSessionHasNoErrors();
+
+        expect($buyer->fresh()->atheer_quota_bytes)->toBeNull()
+            ->and($buyer->fresh()->atheerQuotaBytes())->toBe(config('atheer.quota_bytes'));
+    });
+
     it('renders the account screens in Arabic and English', function () {
         $admin = User::factory()->admin()->create();
         $buyer = User::factory()->buyer()->create();

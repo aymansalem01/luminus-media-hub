@@ -8,6 +8,7 @@ use App\Models\Atheer\ProjectMember;
 use App\Models\Tool;
 use App\Models\User;
 use App\Notifications\AtheerProjectShared;
+use Carbon\CarbonInterface;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
@@ -41,6 +42,7 @@ class ProjectController extends Controller
         return view('atheer.index', [
             'hasAccess' => $user->canUseTool(Tool::ATHEER),
             'accessEnds' => $user->toolAccessEndsAt(Tool::ATHEER),
+            'deletesOn' => $this->deletionDate($user),
             'mine' => Project::with($with)->where('owner_id', $user->id)->latest('updated_at')->get(),
             'shared' => Project::with($with)->whereHas('members', fn ($q) => $q->where('user_id', $user->id))->latest('updated_at')->get(),
             'students' => $students,
@@ -204,6 +206,25 @@ class ProjectController extends Controller
         return $leaving
             ? redirect()->route('atheer.index')->with('success', __('You left the project.'))
             : back()->with('success', __(':name can no longer open this project.', ['name' => $member->user->name]));
+    }
+
+    /**
+     * When an owner's ATHEER access has ended, their projects are deleted a
+     * week later. Show the earliest such date, if the countdown has started.
+     */
+    private function deletionDate(User $user): ?CarbonInterface
+    {
+        if ($user->canUseTool(Tool::ATHEER)) {
+            return null;
+        }
+
+        $endedAt = Project::where('owner_id', $user->id)
+            ->whereNotNull('access_ended_at')
+            ->orderBy('access_ended_at')
+            ->first()
+            ?->access_ended_at;
+
+        return $endedAt?->copy()->addDays((int) config('atheer.retention_delete_days'));
     }
 
     private function roleLabel(User $user, Project $project): string

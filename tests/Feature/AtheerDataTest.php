@@ -4,6 +4,8 @@ use App\Models\Atheer\Project;
 use App\Models\Atheer\ProjectMember;
 use App\Models\Atheer\Record;
 use App\Models\User;
+use App\Notifications\HubNotice;
+use Illuminate\Support\Facades\Notification;
 use Illuminate\Support\Str;
 
 beforeEach(function () {
@@ -124,4 +126,62 @@ it('stops saving at the owner\'s storage limit, across all their projects', func
     // Making a record smaller is always allowed.
     q($this->project, ['table' => 'majarra_scratchpad', 'mode' => 'update', 'payload' => ['content' => 'short']])->assertOk();
     q($second, ['table' => 'majarra_scratchpad', 'mode' => 'insert', 'payload' => ['content' => str_repeat('b', 1800)]])->assertOk();
+});
+
+it('uses the owner\'s own storage limit when an admin set one', function () {
+    config(['atheer.quota_bytes' => 3000]);
+    $this->owner->forceFill(['atheer_quota_bytes' => 6000])->save();
+
+    $this->actingAs($this->owner);
+    $second = Project::forceCreate(['id' => (string) Str::uuid(), 'owner_id' => $this->owner->id, 'title' => 'Second']);
+    $third = Project::forceCreate(['id' => (string) Str::uuid(), 'owner_id' => $this->owner->id, 'title' => 'Third']);
+
+    q($this->project, ['table' => 'majarra_scratchpad', 'mode' => 'insert', 'payload' => ['content' => str_repeat('a', 2500)]])->assertOk();
+    q($second, ['table' => 'majarra_scratchpad', 'mode' => 'insert', 'payload' => ['content' => str_repeat('b', 2500)]])->assertOk();
+
+    // Past their own 6000-byte limit now, not the 3000-byte default.
+    q($third, ['table' => 'majarra_scratchpad', 'mode' => 'insert', 'payload' => ['content' => str_repeat('c', 2500)]])
+        ->assertStatus(422)->assertJsonPath('error.message', fn ($m) => str_contains($m, '6.0 MB') || str_contains($m, 'storage'));
+});
+
+it('warns the other editor once when their recent save is replaced, and the last save still wins', function () {
+    Notification::fake();
+
+    $editor = User::factory()->schoolStudent()->create();
+    ProjectMember::create(['project_id' => $this->project->id, 'user_id' => $editor->id, 'role' => 'editor']);
+
+    $this->actingAs($editor);
+    q($this->project, ['table' => 'majarra_crew', 'mode' => 'insert', 'payload' => ['id' => 'c1', 'name' => 'Editor']])->assertOk();
+
+    $this->actingAs($this->owner);
+    q($this->project, ['table' => 'majarra_crew', 'mode' => 'update', 'payload' => ['name' => 'Owner'], 'filters' => [['col' => 'id', 'op' => '=', 'val' => 'c1']]])->assertOk();
+
+    expect(Record::where('record_id', 'c1')->first()->data['name'])->toBe('Owner');
+    Notification::assertSentTo($editor, HubNotice::class, fn (HubNotice $notice) => $notice->text === ':name changed the ATHEER project ":title" while you were editing. Your last change may have been replaced.');
+
+    // Another back-and-forth within the notice window: still one bell.
+    $this->actingAs($editor);
+    q($this->project, ['table' => 'majarra_crew', 'mode' => 'update', 'payload' => ['name' => 'Editor again'], 'filters' => [['col' => 'id', 'op' => '=', 'val' => 'c1']]])->assertOk();
+    $this->actingAs($this->owner);
+    q($this->project, ['table' => 'majarra_crew', 'mode' => 'update', 'payload' => ['name' => 'Owner again'], 'filters' => [['col' => 'id', 'op' => '=', 'val' => 'c1']]])->assertOk();
+
+    expect(Record::where('record_id', 'c1')->first()->data['name'])->toBe('Owner again');
+    Notification::assertSentToTimes($editor, HubNotice::class, 1);
+});
+
+it('does not warn about a change that is older than the conflict window', function () {
+    Notification::fake();
+
+    $editor = User::factory()->schoolStudent()->create();
+    ProjectMember::create(['project_id' => $this->project->id, 'user_id' => $editor->id, 'role' => 'editor']);
+
+    $this->actingAs($editor);
+    q($this->project, ['table' => 'majarra_crew', 'mode' => 'insert', 'payload' => ['id' => 'c1', 'name' => 'Editor']])->assertOk();
+
+    $this->travel(16)->minutes();
+
+    $this->actingAs($this->owner);
+    q($this->project, ['table' => 'majarra_crew', 'mode' => 'update', 'payload' => ['name' => 'Owner'], 'filters' => [['col' => 'id', 'op' => '=', 'val' => 'c1']]])->assertOk();
+
+    Notification::assertNotSentTo($editor, HubNotice::class);
 });

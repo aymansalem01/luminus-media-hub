@@ -104,6 +104,7 @@ class UserController extends Controller
             'email' => ['required', 'email', 'max:255', Rule::unique('users', 'email')->ignore($user->id)],
             'student_number' => ['nullable', 'string', 'max:32', 'regex:/^[A-Za-z0-9._-]+$/', Rule::unique('users', 'student_number')->ignore($user->id)],
             'staff_role' => [Rule::requiredIf($user->isStaff()), 'nullable', Rule::in([Role::ADMIN, Role::INSTRUCTOR])],
+            'atheer_quota_mb' => ['nullable', 'integer', 'min:1', 'max:10240'],
         ]);
 
         if ($user->is($request->user()) && ($data['staff_role'] ?? null) !== Role::ADMIN) {
@@ -116,6 +117,9 @@ class UserController extends Controller
             'student_number' => filled($data['student_number'] ?? null) ? $data['student_number'] : null,
             'email' => $email,
             'role_id' => $this->roleFor($user->account_type, $data['staff_role'] ?? null),
+            'atheer_quota_bytes' => filled($data['atheer_quota_mb'] ?? null)
+                ? (int) $data['atheer_quota_mb'] * 1048576
+                : null,
         ]);
 
         // A changed address has to be proven again.

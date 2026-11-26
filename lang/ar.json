@@ -1174,5 +1174,15 @@
     "No notifications yet.": "لا إشعارات بعد.",
     "{1} 1 unread notification|[2,*] :count unread notifications": "{1} إشعار واحد غير مقروء|[2,*] :count إشعارات غير مقروءة",
     "Light or dark": "فاتح أو داكن",
-    "Switch between light and dark": "التبديل بين الوضع الفاتح والداكن"
+    "Switch between light and dark": "التبديل بين الوضع الفاتح والداكن",
+    "Your ATHEER access has ended": "انتهى وصولك إلى أثير",
+    "Last warning: your ATHEER projects will be deleted": "تحذير أخير: ستُحذف مشاريعك في أثير",
+    "Your ATHEER access has ended. Your projects are read-only and will be deleted on :date. Renew before then to keep them.": "انتهى وصولك إلى أثير. مشاريعك أصبحت للقراءة فقط وستُحذف في :date. جدّد قبل ذلك للحفاظ عليها.",
+    "Last warning: your ATHEER projects will be deleted on :date.": "تحذير أخير: ستُحذف مشاريعك في أثير في :date.",
+    "{1} You have one ATHEER project.|[2,*] You have :count ATHEER projects.": "{1} لديك مشروع واحد في أثير.|[2,*] لديك :count مشاريع في أثير.",
+    "Open ATHEER": "افتح أثير",
+    "Renewing restores everything, including sharing and exports.": "التجديد يعيد كل شيء، بما في ذلك المشاركة والتصدير.",
+    ":name changed the ATHEER project \":title\" while you were editing. Your last change may have been replaced.": "غيّر :name مشروع أثير «:title» أثناء تحريرك. قد يكون آخر تغيير لك قد استُبدل.",
+    "ATHEER storage (MB)": "مساحة أثير (ميغابايت)",
+    "Leave empty for the default :mb MB. This is storage for all their ATHEER projects together.": "اتركه فارغًا للمساحة الافتراضية :mb ميغابايت. هذه المساحة لكل مشاريع أثير الخاصة به مجتمعة."
 }

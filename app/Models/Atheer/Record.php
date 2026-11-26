@@ -9,7 +9,7 @@ class Record extends Model
 {
     protected $table = 'atheer_records';
 
-    protected $fillable = ['project_id', 'table_name', 'record_id', 'data', 'bytes'];
+    protected $fillable = ['project_id', 'table_name', 'record_id', 'data', 'bytes', 'updated_by'];
 
     protected function casts(): array
     {
