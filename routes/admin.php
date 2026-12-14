@@ -21,6 +21,7 @@ Route::middleware(['auth', 'verified'])->prefix('admin')->name('admin.')->group(
     Route::put('/users/{user}', [UserController::class, 'update'])->name('users.update');
     Route::post('/users/{user}/toggle-active', [UserController::class, 'toggleActive'])->name('users.toggle-active');
     Route::post('/users/{user}/resend-set-password', [UserController::class, 'resendSetPassword'])->name('users.resend');
+    Route::put('/users/{user}/password', [UserController::class, 'setPassword'])->name('users.password.update');
     Route::post('/users/{user}/grants', [UserController::class, 'storeGrant'])->name('users.grants.store');
     Route::delete('/users/{user}/grants/{grant}', [UserController::class, 'revokeGrant'])->name('users.grants.destroy');
 });

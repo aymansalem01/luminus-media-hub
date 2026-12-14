@@ -2,8 +2,10 @@
 
 namespace App\Http\Controllers\Admin;
 
+use App\Concerns\PasswordValidationRules;
 use App\Enums\AccountType;
 use App\Http\Controllers\Controller;
+use App\Models\AccountAudit;
 use App\Models\Role;
 use App\Models\Tool;
 use App\Models\ToolGrant;
@@ -16,6 +18,7 @@ use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Facades\Password;
 use Illuminate\Support\Str;
 use Illuminate\Validation\Rule;
+use Illuminate\Validation\Rules\Password as PasswordRule;
 use Illuminate\View\View;
 
 /**
@@ -24,6 +27,8 @@ use Illuminate\View\View;
  */
 class UserController extends Controller
 {
+    use PasswordValidationRules;
+
     public function index(Request $request): View
     {
         Gate::authorize('manage-users');
@@ -62,9 +67,11 @@ class UserController extends Controller
             'account_type' => ['required', Rule::enum(AccountType::class)],
             'student_number' => ['nullable', 'string', 'max:32', 'regex:/^[A-Za-z0-9._-]+$/', Rule::unique('users', 'student_number')],
             'staff_role' => ['nullable', 'required_if:account_type,staff', Rule::in([Role::ADMIN, Role::INSTRUCTOR])],
+            'password' => ['nullable', 'string', PasswordRule::default(), 'confirmed'],
         ]);
 
         $type = AccountType::from($data['account_type']);
+        $passwordWasSet = filled($data['password'] ?? null);
 
         $user = new User;
         $user->forceFill([
@@ -73,11 +80,24 @@ class UserController extends Controller
             'email' => Str::lower($data['email']),
             'account_type' => $type,
             'role_id' => $this->roleFor($type, $data['staff_role'] ?? null),
-            // Nobody knows this password; the person sets their own by email.
-            'password' => Hash::make(Str::random(64)),
+            'password' => Hash::make($passwordWasSet ? $data['password'] : Str::random(64)),
+            'email_verified_at' => $passwordWasSet ? now() : null,
         ])->save();
 
-        $this->sendSetPasswordEmail($user);
+        $this->audit($request, $user, AccountAudit::ACTION_CREATED, [
+            'account_type' => $type->value,
+            'role_id' => $user->role_id,
+            'password_set_by_admin' => $passwordWasSet,
+        ]);
+
+        if ($passwordWasSet) {
+            $this->audit($request, $user, AccountAudit::ACTION_PASSWORD_SET, ['method' => 'admin_create']);
+
+            return redirect()->route('admin.users.edit', $user)
+                ->with('success', __('Account created. The password was set by the administrator.'));
+        }
+
+        $this->sendSetPasswordEmail($user, $request);
 
         return redirect()->route('admin.users.edit', $user)
             ->with('success', __('Account created. A "set your password" email was sent to :email.', ['email' => $user->email]));
@@ -87,7 +107,11 @@ class UserController extends Controller
     {
         Gate::authorize('manage-users');
 
-        $user->load(['role', 'toolGrants' => fn ($q) => $q->with('tool')->latest()]);
+        $user->load([
+            'role',
+            'toolGrants' => fn ($q) => $q->with('tool')->latest(),
+            'accountAudits' => fn ($q) => $q->with('actor:id,name,email')->latest()->limit(25),
+        ]);
 
         return view('admin.users.edit', [
             'user' => $user,
@@ -127,7 +151,12 @@ class UserController extends Controller
             $user->email_verified_at = null;
         }
 
+        $changes = array_keys($user->getDirty());
         $user->save();
+
+        if ($changes !== []) {
+            $this->audit($request, $user, AccountAudit::ACTION_UPDATED, ['changed' => $changes]);
+        }
 
         return back()->with('success', __('Account updated.'));
     }
@@ -142,17 +171,36 @@ class UserController extends Controller
 
         $active = ! $user->is_active;
         $user->forceFill(['is_active' => $active, 'deactivated_at' => $active ? null : now()])->save();
+        $this->audit($request, $user, $active ? AccountAudit::ACTION_ACTIVATED : AccountAudit::ACTION_DEACTIVATED);
 
         return back()->with('success', $active ? __('Account reactivated.') : __('Account deactivated. The person can no longer sign in or use any tool.'));
     }
 
-    public function resendSetPassword(User $user): RedirectResponse
+    public function resendSetPassword(Request $request, User $user): RedirectResponse
     {
         Gate::authorize('manage-users');
 
-        $this->sendSetPasswordEmail($user);
+        $this->sendSetPasswordEmail($user, $request);
 
         return back()->with('success', __('A new "set your password" email was sent to :email.', ['email' => $user->email]));
+    }
+
+    public function setPassword(Request $request, User $user): RedirectResponse
+    {
+        Gate::authorize('manage-users');
+
+        $data = $request->validate([
+            'password' => [...$this->passwordRules()],
+        ]);
+
+        $user->forceFill([
+            'password' => Hash::make($data['password']),
+            'email_verified_at' => $user->email_verified_at ?? now(),
+        ])->save();
+
+        $this->audit($request, $user, AccountAudit::ACTION_PASSWORD_SET, ['method' => 'admin_manual']);
+
+        return back()->with('success', __('Password updated for :email.', ['email' => $user->email]));
     }
 
     public function storeGrant(Request $request, User $user): RedirectResponse
@@ -168,7 +216,7 @@ class UserController extends Controller
             'ends_at' => ['nullable', 'date', 'after:today'],
         ]);
 
-        ToolGrant::create([
+        $grant = ToolGrant::create([
             'user_id' => $user->id,
             'tool_id' => $data['tool_id'],
             'source' => ToolGrant::SOURCE_MANUAL,
@@ -177,15 +225,24 @@ class UserController extends Controller
             'granted_by' => $request->user()->id,
         ]);
 
+        $this->audit($request, $user, AccountAudit::ACTION_TOOL_GRANTED, [
+            'tool_id' => $grant->tool_id,
+            'ends_at' => $grant->ends_at?->toIso8601String(),
+        ]);
+
         return back()->with('success', __('Tool access granted.'));
     }
 
-    public function revokeGrant(User $user, ToolGrant $grant): RedirectResponse
+    public function revokeGrant(Request $request, User $user, ToolGrant $grant): RedirectResponse
     {
         Gate::authorize('manage-users');
         abort_unless($grant->user_id === $user->id, 404);
 
         $grant->forceFill(['revoked_at' => now()])->save();
+        $this->audit($request, $user, AccountAudit::ACTION_TOOL_REVOKED, [
+            'grant_id' => $grant->id,
+            'tool_id' => $grant->tool_id,
+        ]);
 
         return back()->with('success', __('Tool access revoked.'));
     }
@@ -199,8 +256,22 @@ class UserController extends Controller
         };
     }
 
-    private function sendSetPasswordEmail(User $user): void
+    private function sendSetPasswordEmail(User $user, ?Request $request = null): void
     {
         $user->notify(new SetPasswordNotification(Password::broker()->createToken($user)));
+        $this->audit($request, $user, AccountAudit::ACTION_PASSWORD_RESET_EMAIL_SENT);
+    }
+
+    /**
+     * @param  array<string, mixed>  $metadata
+     */
+    private function audit(?Request $request, User $user, string $action, array $metadata = []): void
+    {
+        $user->accountAudits()->create([
+            'actor_id' => $request?->user()?->id,
+            'action' => $action,
+            'metadata' => $metadata === [] ? null : $metadata,
+            'ip_address' => $request?->ip(),
+        ]);
     }
 }

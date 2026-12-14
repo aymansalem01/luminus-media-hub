@@ -75,6 +75,12 @@ class User extends Authenticatable implements MustVerifyEmail
         return $this->hasMany(ToolGrant::class);
     }
 
+    /** @return HasMany<AccountAudit, $this> */
+    public function accountAudits(): HasMany
+    {
+        return $this->hasMany(AccountAudit::class);
+    }
+
     /** @return HasMany<Project, $this> */
     public function atheerProjects(): HasMany
     {

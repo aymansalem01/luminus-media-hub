@@ -8,6 +8,15 @@
     <title>{{ $project->title }} · {{ __('ATHEER') }}</title>
     <link rel="icon" href="/favicon.ico" sizes="any">
     <link rel="stylesheet" href="/atheer-assets/fonts/fonts.css">
+    @php($viteUrl = file_exists(public_path('hot')) ? trim(file_get_contents(public_path('hot'))) : null)
+    @if ($viteUrl)
+        <script type="module">
+            import { injectIntoGlobalHook } from "{{ $viteUrl }}/@react-refresh";
+            injectIntoGlobalHook(window);
+            window.$RefreshReg$ = () => {};
+            window.$RefreshSig$ = () => (type) => type;
+        </script>
+    @endif
     @vite(['resources/css/app.css', 'resources/js/atheer/main.tsx'])
 </head>
 <body class="flex h-screen flex-col overflow-hidden bg-ink text-paper">

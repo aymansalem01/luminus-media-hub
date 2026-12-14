@@ -33,5 +33,7 @@ class DatabaseSeeder extends Seeder
             'name' => 'SCM Student',
             'email' => 'student@scm-academy.test',
         ]);
+
+        $this->call(LmsBaselineSeeder::class);
     }
 }

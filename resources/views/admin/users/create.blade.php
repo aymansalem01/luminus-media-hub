@@ -19,7 +19,10 @@
                 <x-academy.field name="staff_role" type="select" :label="__('Staff role')"
                     :hint="__('Only for staff accounts.')"
                     :options="['' => '—', 'instructor' => __('Instructor'), 'admin' => __('Administrator')]" />
-                <button type="submit" class="scm-btn-primary w-full">{{ __('Create account and send email') }}</button>
+                <x-academy.field name="password" type="password" :label="__('Password (optional)')" dir="ltr" autocomplete="new-password"
+                    :hint="__('Set a password now if email is not configured. Leave empty to send a set-password email instead.')" />
+                <x-academy.field name="password_confirmation" type="password" :label="__('Confirm password')" dir="ltr" autocomplete="new-password" />
+                <button type="submit" class="scm-btn-primary w-full">{{ __('Create account') }}</button>
             </form>
         </x-academy.panel>
     </div>

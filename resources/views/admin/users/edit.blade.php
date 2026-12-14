@@ -36,11 +36,22 @@
         </x-academy.panel>
 
         <x-academy.panel :title="__('Account')">
-            <div class="space-y-4">
-                <form method="POST" action="{{ route('admin.users.resend', $user) }}">
+            <div class="space-y-6">
+                <form method="POST" action="{{ route('admin.users.password.update', $user) }}" class="space-y-4">
                     @csrf
-                    <button type="submit" class="scm-btn-ghost w-full">{{ __('Send a new "set your password" email') }}</button>
+                    @method('PUT')
+                    <x-academy.field name="password" type="password" :label="__('New password')" dir="ltr" autocomplete="new-password" required />
+                    <x-academy.field name="password_confirmation" type="password" :label="__('Confirm password')" dir="ltr" autocomplete="new-password" required />
+                    <button type="submit" class="scm-btn-primary w-full">{{ __('Set password now') }}</button>
                 </form>
+
+                <div class="border-t border-paper-200 pt-4 dark:border-ink-700">
+                    <form method="POST" action="{{ route('admin.users.resend', $user) }}">
+                        @csrf
+                        <button type="submit" class="scm-btn-ghost w-full">{{ __('Send a new "set your password" email') }}</button>
+                    </form>
+                </div>
+
                 @unless ($user->is(auth()->user()))
                     <form method="POST" action="{{ route('admin.users.toggle-active', $user) }}"
                         onsubmit="return confirm(@js($user->is_active ? __('Deactivate this account? The person will be signed out and lose access to every tool.') : __('Reactivate this account?')))">
@@ -93,6 +104,28 @@
                         @endforeach
                     </ul>
                 @endif
+            @endif
+        </x-academy.panel>
+
+        <x-academy.panel :title="__('Account history')" class="lg:col-span-2">
+            @if ($user->accountAudits->isEmpty())
+                <p class="text-dust">{{ __('No account activity recorded yet.') }}</p>
+            @else
+                <ul class="divide-y divide-paper-200 dark:divide-ink-700">
+                    @foreach ($user->accountAudits as $audit)
+                        <li class="flex flex-wrap items-start gap-x-4 gap-y-1 py-3 text-sm">
+                            <span class="font-medium text-ink dark:text-paper">{{ __($audit->action) }}</span>
+                            <span class="text-dust" dir="ltr">{{ $audit->created_at?->format('Y-m-d H:i') }}</span>
+                            <span class="text-dust">{{ $audit->actor?->name ?? __('System') }}</span>
+                            @if ($audit->ip_address)
+                                <span class="text-dust" dir="ltr">IP {{ $audit->ip_address }}</span>
+                            @endif
+                            @if (! empty($audit->metadata))
+                                <span class="basis-full text-xs text-dust" dir="ltr">{{ json_encode($audit->metadata, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES) }}</span>
+                            @endif
+                        </li>
+                    @endforeach
+                </ul>
             @endif
         </x-academy.panel>
     </div>
