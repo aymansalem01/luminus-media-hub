@@ -5,9 +5,9 @@
 @php($fmt = fn ($number) => rtrim(rtrim(number_format((float) $number, 2), '0'), '.'))
 
 @section('content')
-    <x-lms.header :title="$assignment->title" :eyebrow="$course->code.' · '.__('Assignments')" :back="route('lms.assignments', $course)" :back-label="__('Assignments')">
+    <x-lms.header :title="$assignment->title" :eyebrow="$course->code.' - '.__('Assignments')" :back="route('lms.assignments', $course)" :back-label="__('Assignments')">
         <x-slot:description>
-            <span class="scm-label" dir="ltr">{{ $assignment->due_at ? __('Due').' '.$assignment->due_at->format('D j M Y · H:i') : __('No due date') }} · {{ $fmt($assignment->max_score) }} {{ __('pts') }}</span>
+            <span class="scm-label" dir="ltr">{{ $assignment->due_at ? __('Due').' '.$assignment->due_at->format('D j M Y · H:i') : __('No due date') }} - {{ $fmt($assignment->max_score) }} {{ __('pts') }}</span>
         </x-slot:description>
         @if ($canTeach)
             <x-slot:actions><a href="{{ route('lms.assignments.edit', [$course, $assignment]) }}" class="scm-btn-ghost">{{ __('Edit') }}</a></x-slot:actions>
@@ -17,16 +17,21 @@
     <div class="mx-auto max-w-5xl space-y-8 px-4 py-8 sm:px-6 lg:px-8">
         @include('admin.partials.flash')
 
-        @if (filled($assignment->instructions))
+        @if (filled($assignment->instructions) || $assignment->attachment_path)
             <section>
                 <h2 class="scm-label text-dust">{{ __('Instructions') }}</h2>
-                <div class="mt-3 whitespace-pre-line leading-loose" dir="auto">{{ $assignment->instructions }}</div>
+                @if (filled($assignment->instructions))
+                    <div class="mt-3 whitespace-pre-line leading-loose" dir="auto">{{ $assignment->instructions }}</div>
+                @endif
+                @if ($assignment->attachment_path)
+                    <a href="{{ route('lms.assignments.attachment', [$course, $assignment]) }}" class="scm-btn-ghost mt-4 inline-flex">{{ __('Download assignment sheet') }}{{ $assignment->attachment_name ? ' - '.$assignment->attachment_name : '' }}</a>
+                @endif
             </section>
         @endif
 
         @if ($assignment->rubric)
             <section>
-                <h2 class="scm-label mb-3 text-dust">{{ __('Rubric') }} · {{ $assignment->rubric->title }}</h2>
+                <h2 class="scm-label mb-3 text-dust">{{ __('Rubric') }} - {{ $assignment->rubric->title }}</h2>
                 <x-lms.rubric :rubric="$assignment->rubric" :selected="$canTeach ? [] : ($entry?->rubric_selection ?? [])" />
             </section>
         @endif
@@ -34,7 +39,7 @@
         @if ($canTeach)
             {{-- Every enrolled student, with their submission and grade --}}
             <section>
-                <h2 class="scm-label mb-3 text-dust">{{ __('Submissions') }} · <span dir="ltr">{{ $submissions->count() }} / {{ $students->count() }}</span></h2>
+                <h2 class="scm-label mb-3 text-dust">{{ __('Submissions') }} - <span dir="ltr">{{ $submissions->count() }} / {{ $students->count() }}</span></h2>
                 <ul class="divide-y divide-paper-200 overflow-hidden rounded-2xl bg-paper-50 ring-1 ring-paper-200 dark:divide-ink-700 dark:bg-ink-800 dark:ring-ink-700">
                     @forelse ($students as $student)
                         @php($submission = $submissions->get($student->id))
@@ -42,7 +47,7 @@
                         <li class="flex flex-wrap items-center gap-4 px-5 py-3">
                             <span class="min-w-0 flex-1">
                                 <x-lms.student-name :student="$student" class="font-medium" />
-                                <span class="scm-label text-dust" dir="ltr">{{ $submission ? $submission->submitted_at->format('j M · H:i') : '—' }}</span>
+                                <span class="scm-label text-dust" dir="ltr">{{ $submission ? $submission->submitted_at->format('j M · H:i') : '-' }}</span>
                             </span>
                             @if ($entry && $entry->score !== null)
                                 <span class="font-semibold" dir="ltr">{{ $fmt($entry->score) }} / {{ $fmt($assignment->max_score) }}</span>

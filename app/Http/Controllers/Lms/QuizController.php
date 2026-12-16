@@ -39,7 +39,7 @@ class QuizController extends Controller
         return view('lms.quizzes.index', compact('course', 'canTeach', 'quizzes'));
     }
 
-    // ── Building (instructors) ───────────────────────────────────────────
+    // -- Building (instructors) -------------------------------------------
 
     public function create(Course $course): View
     {
@@ -154,7 +154,7 @@ class QuizController extends Controller
         return back()->with('success', __('Question deleted.'));
     }
 
-    // ── Taking (students) ────────────────────────────────────────────────
+    // -- Taking (students) ------------------------------------------------
 
     public function show(Request $request, Course $course, Quiz $quiz): View|RedirectResponse
     {
@@ -184,6 +184,10 @@ class QuizController extends Controller
         $this->ensureIn($course, $quiz);
         $user = $request->user();
         abort_unless($quiz->isPublished() && $course->hasStudent($user), 403);
+
+        if (! $quiz->isAvailable()) {
+            return back()->withErrors(['quiz' => __('This quiz is not available yet. It opens at :time.', ['time' => $quiz->available_at->format('D j M Y · H:i')])]);
+        }
 
         // One open attempt at a time, counted inside a transaction so two
         // quick clicks cannot start more attempts than allowed.
@@ -274,12 +278,13 @@ class QuizController extends Controller
         return view('lms.quizzes.attempt', [
             'course' => $course, 'quiz' => $quiz->load('questions'), 'attempt' => $attempt->load('student'),
             'canTeach' => $canTeach,
-            // A student sees the score only once the grade is released.
-            'showScore' => $canTeach || $released,
+            // Students can see their own results after submitting; instructors always can.
+            'showScore' => $canTeach || $attempt->isSubmitted(),
+            'released' => $released,
         ]);
     }
 
-    // ── Results (instructors) ────────────────────────────────────────────
+    // -- Results (instructors) --------------------------------------------
 
     public function results(Course $course, Quiz $quiz): View
     {
@@ -334,7 +339,7 @@ class QuizController extends Controller
         return back()->with('success', __('Quiz grades released to students.'));
     }
 
-    // ── helpers ──────────────────────────────────────────────────────────
+    // -- helpers ----------------------------------------------------------
 
     /** @return array<string, mixed> */
     private function quizData(Request $request): array
@@ -342,9 +347,10 @@ class QuizController extends Controller
         return $request->validate([
             'title' => ['required', 'string', 'max:255'],
             'description' => ['nullable', 'string', 'max:5000'],
+            'available_at' => ['nullable', 'date'],
             'time_limit_minutes' => ['nullable', 'integer', 'min:1', 'max:600'],
             'max_attempts' => ['nullable', 'integer', 'min:1', 'max:20'],
-            'due_at' => ['nullable', 'date'],
+            'due_at' => ['nullable', 'date', 'after_or_equal:available_at'],
         ]);
     }
 

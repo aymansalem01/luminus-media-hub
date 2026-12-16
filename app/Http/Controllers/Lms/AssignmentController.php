@@ -24,8 +24,9 @@ use Symfony\Component\HttpFoundation\StreamedResponse;
 class AssignmentController extends Controller
 {
     private const FILE_RULES = ['nullable', 'file', 'max:51200', 'mimes:pdf,doc,docx,ppt,pptx,xls,xlsx,txt,zip,jpg,jpeg,png,webp,mp3,wav,mp4,mov'];
+    private const SHEET_RULES = ['nullable', 'file', 'max:204800', 'mimes:pdf,doc,docx,ppt,pptx,xls,xlsx,txt,zip,jpg,jpeg,png,webp,gif,mp3,wav,m4a,mp4,mov,webm,ai'];
 
-    // ── Across courses (sidebar) ─────────────────────────────────────────
+    // -- Across courses (sidebar) -----------------------------------------
 
     /** Student: every assignment in my courses. */
     public function mine(Request $request): View
@@ -64,7 +65,7 @@ class AssignmentController extends Controller
         return view('lms.assignments.queue', compact('submissions', 'graded'));
     }
 
-    // ── Inside a course ──────────────────────────────────────────────────
+    // -- Inside a course --------------------------------------------------
 
     public function index(Request $request, Course $course): View
     {
@@ -96,7 +97,9 @@ class AssignmentController extends Controller
     {
         Gate::authorize('teach', $course);
 
-        $assignment = $course->assignments()->create($this->data($request, $course));
+        $data = $this->data($request, $course);
+        $assignment = $course->assignments()->create($data);
+        $this->storeAttachment($request, $assignment);
         if ($assignment->status === 'published') {
             $this->announceAssignment($course, $assignment);
         }
@@ -119,6 +122,7 @@ class AssignmentController extends Controller
 
         $wasPublished = $assignment->status === 'published';
         $assignment->update($this->data($request, $course));
+        $this->storeAttachment($request, $assignment);
         if (! $wasPublished && $assignment->status === 'published') {
             $this->announceAssignment($course, $assignment);
         }
@@ -134,6 +138,7 @@ class AssignmentController extends Controller
         foreach ($assignment->submissions as $submission) {
             $this->deleteFile($submission);
         }
+        $this->deleteAttachment($assignment);
         $assignment->delete();
 
         return redirect()->route('lms.assignments', $course)->with('success', __('Assignment deleted.'));
@@ -204,6 +209,16 @@ class AssignmentController extends Controller
         return back()->with('success', __('Your work was submitted.'));
     }
 
+    /** The assignment sheet attached by the instructor. */
+    public function attachment(Course $course, Assignment $assignment): StreamedResponse
+    {
+        Gate::authorize('view', $course);
+        $this->ensureIn($course, $assignment);
+        abort_unless($assignment->attachment_path && Storage::disk('local')->exists($assignment->attachment_path), 404);
+
+        return Storage::disk('local')->download($assignment->attachment_path, $assignment->attachment_name ?? 'attachment');
+    }
+
     /** The file of a submission: its owner, or the course's teachers. */
     public function file(Request $request, Course $course, Assignment $assignment, Submission $submission): StreamedResponse
     {
@@ -216,7 +231,7 @@ class AssignmentController extends Controller
         return Storage::disk('local')->download($submission->file_path, $submission->file_name);
     }
 
-    // ── Grading one submission ───────────────────────────────────────────
+    // -- Grading one submission -------------------------------------------
 
     public function grade(Course $course, Assignment $assignment, Submission $submission): View
     {
@@ -274,7 +289,7 @@ class AssignmentController extends Controller
             : __('Grade saved as a draft. The student cannot see it yet.'));
     }
 
-    // ── helpers ──────────────────────────────────────────────────────────
+    // -- helpers ----------------------------------------------------------
 
     private function announceAssignment(Course $course, Assignment $assignment): void
     {
@@ -287,11 +302,25 @@ class AssignmentController extends Controller
         return $request->validate([
             'title' => ['required', 'string', 'max:255'],
             'instructions' => ['nullable', 'string', 'max:20000'],
+            'attachment' => self::SHEET_RULES,
             'due_at' => ['nullable', 'date'],
             'max_score' => ['required', 'numeric', 'min:1', 'max:1000'],
             'rubric_id' => ['nullable', 'integer', Rule::exists('lms_rubrics', 'id')->where('course_id', $course->id)],
             'status' => ['required', Rule::in(['draft', 'published'])],
         ]);
+    }
+
+    private function storeAttachment(Request $request, Assignment $assignment): void
+    {
+        if (! $request->hasFile('attachment')) {
+            return;
+        }
+        $this->deleteAttachment($assignment);
+        $file = $request->file('attachment');
+        $assignment->forceFill([
+            'attachment_path' => $file->store('lms/assignments', 'local'),
+            'attachment_name' => mb_substr($file->getClientOriginalName(), -200),
+        ])->save();
     }
 
     private function ensureIn(Course $course, Assignment $assignment): void
@@ -303,6 +332,13 @@ class AssignmentController extends Controller
     {
         if ($submission->file_path) {
             Storage::disk('local')->delete($submission->file_path);
+        }
+    }
+
+    private function deleteAttachment(Assignment $assignment): void
+    {
+        if ($assignment->attachment_path) {
+            Storage::disk('local')->delete($assignment->attachment_path);
         }
     }
 }

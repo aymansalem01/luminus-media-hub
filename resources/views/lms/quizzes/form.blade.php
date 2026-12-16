@@ -10,7 +10,7 @@
 @endphp
 
 @section('content')
-    <x-lms.header :title="$quiz ? $quiz->title : __('New quiz')" :eyebrow="$course->code.' · '.__('Quizzes')" :back="route('lms.quizzes', $course)" :back-label="__('Quizzes')">
+    <x-lms.header :title="$quiz ? $quiz->title : __('New quiz')" :eyebrow="$course->code.' - '.__('Quizzes')" :back="route('lms.quizzes', $course)" :back-label="__('Quizzes')">
         @if ($quiz)
             <x-slot:actions><a href="{{ route('lms.quizzes.results', [$course, $quiz]) }}" class="scm-btn-ghost">{{ __('Results') }}</a></x-slot:actions>
         @endif
@@ -26,12 +26,13 @@
                     @if ($quiz) @method('PUT') @endif
                     <x-academy.field name="title" :label="__('Title')" :value="$quiz?->title" required maxlength="255" />
                     <x-academy.field name="description" type="textarea" rows="3" :label="__('Instructions')" :value="$quiz?->description" />
+                    <x-academy.field name="available_at" type="datetime-local" :label="__('Available from')" :value="$quiz?->available_at?->format('Y-m-d\TH:i')" dir="ltr" :hint="__('Leave empty to make it available immediately.')" />
                     <x-academy.field name="time_limit_minutes" type="number" :label="__('Time limit (minutes)')" :value="$quiz?->time_limit_minutes" dir="ltr" min="1" max="600" :hint="__('Leave empty for no time limit.')" />
                     <x-academy.field name="max_attempts" type="number" :label="__('Attempts allowed')" :value="$quiz ? $quiz->max_attempts : 1" dir="ltr" min="1" max="20" :hint="__('Leave empty for unlimited attempts. The best attempt counts.')" />
                     <x-academy.field name="due_at" type="datetime-local" :label="__('Due date')" :value="$quiz?->due_at?->format('Y-m-d\TH:i')" dir="ltr" />
                     @if ($quiz)
                         <x-academy.field name="status" type="select" :label="__('Status')" :value="$quiz->status"
-                            :options="['draft' => __('Draft — hidden from students'), 'published' => __('Published — students can take it')]" />
+                            :options="['draft' => __('Draft - hidden from students'), 'published' => __('Published - students can take it')]" />
                     @endif
                     <button type="submit" class="scm-btn-primary w-full">{{ $quiz ? __('Save') : __('Create quiz') }}</button>
                 </form>
@@ -48,7 +49,7 @@
         {{-- Questions --}}
         @if ($quiz)
             <section class="space-y-5">
-                <h2 class="font-display text-lg font-semibold">{{ __('Questions') }} · <span dir="ltr">{{ $fmt($quiz->totalPoints()) }} {{ __('pts') }}</span></h2>
+                <h2 class="font-display text-lg font-semibold">{{ __('Questions') }} - <span dir="ltr">{{ $fmt($quiz->totalPoints()) }} {{ __('pts') }}</span></h2>
 
                 @if ($locked)
                     <p class="rounded-2xl bg-signal/10 px-5 py-4 text-sm text-signal-600">{{ __('Students have already taken this quiz, so its questions are locked.') }}</p>
@@ -57,7 +58,7 @@
                 @foreach ($quiz->questions as $number => $question)
                     <div class="rounded-2xl bg-paper-50 p-5 ring-1 ring-paper-200 dark:bg-ink-800 dark:ring-ink-700">
                         <div class="flex items-start justify-between gap-4">
-                            <p class="scm-label text-dust"><span dir="ltr">{{ $number + 1 }}</span> · {{ $typeNames[$question->type] }} · <span dir="ltr">{{ $fmt($question->points) }} {{ __('pts') }}</span></p>
+                            <p class="scm-label text-dust"><span dir="ltr">{{ $number + 1 }}</span> - {{ $typeNames[$question->type] }} - <span dir="ltr">{{ $fmt($question->points) }} {{ __('pts') }}</span></p>
                             @unless ($locked)
                                 <form method="POST" action="{{ route('lms.quizzes.questions.destroy', [$course, $quiz, $question]) }}" onsubmit="return confirm(@js(__('Delete this question?')))">
                                     @csrf @method('DELETE')
@@ -96,7 +97,7 @@
 
                                 @if ($type === 'multiple_choice')
                                     <fieldset class="space-y-2">
-                                        <legend class="text-sm font-medium">{{ __('Choices — select the correct one') }}</legend>
+                                        <legend class="text-sm font-medium">{{ __('Choices - select the correct one') }}</legend>
                                         @for ($index = 0; $index < $maxOptions; $index++)
                                             <div class="flex items-center gap-3">
                                                 <input type="radio" name="correct" value="{{ $index }}" class="accent-signal" aria-label="{{ __('Correct answer') }} {{ $index + 1 }}" @checked((string) old('correct', '0') === (string) $index)>

@@ -10,9 +10,9 @@
 @endphp
 
 @section('content')
-    <x-lms.header :title="$canTeach ? trim($attempt->student->student_number.' '.$attempt->student->name) : $quiz->title" :eyebrow="$canTeach ? $quiz->title : $course->code.' · '.__('Quizzes')"
+    <x-lms.header :title="$canTeach ? trim($attempt->student->student_number.' '.$attempt->student->name) : $quiz->title" :eyebrow="$canTeach ? $quiz->title : $course->code.' - '.__('Quizzes')"
         :back="$canTeach ? route('lms.quizzes.results', [$course, $quiz]) : route('lms.quiz', [$course, $quiz])" :back-label="$canTeach ? __('Results') : $quiz->title">
-        <x-slot:description><span class="scm-label" dir="ltr">{{ __('Submitted :when', ['when' => $attempt->submitted_at?->format('D j M Y · H:i') ?? '—']) }}</span></x-slot:description>
+        <x-slot:description><span class="scm-label" dir="ltr">{{ __('Submitted :when', ['when' => $attempt->submitted_at?->format('D j M Y · H:i') ?? '-']) }}</span></x-slot:description>
     </x-lms.header>
 
     <div class="mx-auto max-w-3xl space-y-6 px-4 py-8 sm:px-6 lg:px-8">
@@ -25,6 +25,9 @@
                 @if ($attempt->pendingManualCount() > 0)
                     <p class="mt-2 text-sm text-dust-light">{{ __('Some written answers are still waiting to be marked.') }}</p>
                 @endif
+                @if (! $canTeach && ! $released)
+                    <p class="mt-2 text-sm text-dust-light">{{ __('This score is provisional until your instructor releases the grade.') }}</p>
+                @endif
             @else
                 <p class="mt-2 text-lg">{{ __('Your instructor has not released the grade yet.') }}</p>
             @endif
@@ -35,7 +38,7 @@
             @foreach ($quiz->questions as $number => $question)
                 @php($answer = $answers[(string) $question->id] ?? null)
                 <div class="rounded-2xl bg-paper-50 p-6 ring-1 ring-paper-200 dark:bg-ink-800 dark:ring-ink-700">
-                    <p class="scm-label text-dust"><span dir="ltr">{{ $number + 1 }}</span> · <span dir="ltr">{{ $fmt($question->points) }} {{ __('pts') }}</span></p>
+                    <p class="scm-label text-dust"><span dir="ltr">{{ $number + 1 }}</span> - <span dir="ltr">{{ $fmt($question->points) }} {{ __('pts') }}</span></p>
                     <p class="mt-2 whitespace-pre-line font-medium" dir="auto">{{ $question->text }}</p>
 
                     @if ($question->isAutoGraded())

@@ -81,6 +81,7 @@ Route::middleware(['auth', 'verified'])->prefix('lms')->name('lms.')->group(func
         Route::get('/assignments/new', [AssignmentController::class, 'create'])->name('assignments.create');
         Route::post('/assignments', [AssignmentController::class, 'store'])->name('assignments.store');
         Route::get('/assignments/{assignment}', [AssignmentController::class, 'show'])->name('assignment');
+        Route::get('/assignments/{assignment}/attachment', [AssignmentController::class, 'attachment'])->name('assignments.attachment');
         Route::get('/assignments/{assignment}/edit', [AssignmentController::class, 'edit'])->name('assignments.edit');
         Route::put('/assignments/{assignment}', [AssignmentController::class, 'update'])->name('assignments.update');
         Route::delete('/assignments/{assignment}', [AssignmentController::class, 'destroy'])->name('assignments.destroy');

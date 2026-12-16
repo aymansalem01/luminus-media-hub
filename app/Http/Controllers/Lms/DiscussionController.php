@@ -20,7 +20,7 @@ use Illuminate\View\View;
  */
 class DiscussionController extends Controller
 {
-    // ── Discussions ──────────────────────────────────────────────────────
+    // -- Discussions ------------------------------------------------------
 
     public function index(Course $course): View
     {
@@ -52,9 +52,15 @@ class DiscussionController extends Controller
         Gate::authorize('view', $course);
         $this->ensureIn($course, $topic);
 
+        $replies = $topic->replies()->with(['author', 'parent.author'])->orderBy('id')->get();
+        $topLevel = $replies->whereNull('parent_id')->values();
+        $children = $replies->whereNotNull('parent_id')->groupBy('parent_id');
+
         return view('lms.discussions.show', [
             'course' => $course, 'canTeach' => Gate::allows('teach', $course),
-            'topic' => $topic->load(['author', 'replies.author']),
+            'topic' => $topic->load('author'),
+            'replies' => $topLevel,
+            'children' => $children,
         ]);
     }
 
@@ -65,10 +71,17 @@ class DiscussionController extends Controller
         // A locked topic takes no more replies, except from the course's teachers.
         abort_if($topic->is_locked && Gate::denies('teach', $course), 403);
 
-        $data = $request->validate(['body' => ['required', 'string', 'max:20000']]);
+        $data = $request->validate([
+            'body' => ['required', 'string', 'max:20000'],
+            'parent_id' => ['nullable', 'integer', Rule::exists('lms_discussion_replies', 'id')->where('topic_id', $topic->id)],
+        ]);
 
         DB::transaction(function () use ($topic, $data, $request) {
-            $topic->replies()->create($data + ['author_id' => $request->user()->id]);
+            $topic->replies()->create([
+                'body' => $data['body'],
+                'author_id' => $request->user()->id,
+                'parent_id' => $data['parent_id'] ?? null,
+            ]);
             $topic->forceFill(['last_activity_at' => now()])->save();
         });
 
@@ -77,6 +90,17 @@ class DiscussionController extends Controller
         if ($author && Gate::forUser($author)->allows('view', $course)) {
             \App\Support\Notify::users($author, 'reply', ':name replied to ":title"', ['name' => $request->user()->name, 'title' => $topic->title],
                 route('lms.discussions.show', [$course, $topic]).'#latest', except: $request->user());
+        }
+
+        // Also notify the parent reply author when replying directly to them.
+        $parentId = $data['parent_id'] ?? null;
+        if ($parentId) {
+            $parent = DiscussionReply::find($parentId);
+            $parentAuthor = $parent?->author;
+            if ($parentAuthor && $parentAuthor->id !== $topic->author_id && Gate::forUser($parentAuthor)->allows('view', $course)) {
+                \App\Support\Notify::users($parentAuthor, 'reply', ':name replied to your comment on ":title"', ['name' => $request->user()->name, 'title' => $topic->title],
+                    route('lms.discussions.show', [$course, $topic]).'#reply-'.$parentId, except: $request->user());
+            }
         }
 
         return redirect()->to(route('lms.discussions.show', [$course, $topic]).'#latest');
@@ -118,7 +142,7 @@ class DiscussionController extends Controller
         return back()->with('success', __('Reply removed.'));
     }
 
-    // ── Announcements ────────────────────────────────────────────────────
+    // -- Announcements ----------------------------------------------------
 
     /**
      * Staff post to a course they teach; only admins post to the whole college.

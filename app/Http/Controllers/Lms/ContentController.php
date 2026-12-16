@@ -24,7 +24,7 @@ use Symfony\Component\HttpFoundation\Response;
  */
 class ContentController extends Controller
 {
-    private const UPLOAD_RULES = ['file', 'max:204800', 'mimes:pdf,doc,docx,ppt,pptx,xls,xlsx,txt,zip,jpg,jpeg,png,webp,gif,mp3,wav,m4a,mp4,mov,webm'];
+    private const UPLOAD_RULES = ['file', 'max:204800', 'extensions:pdf,doc,docx,ppt,pptx,xls,xlsx,txt,zip,jpg,jpeg,png,webp,gif,mp3,wav,m4a,mp4,mov,webm,ai'];
 
     /** A drawing arrives as a PNG data URL; this caps its size (about 6 MB). */
     private const MAX_DRAWING_CHARS = 8_000_000;
@@ -95,7 +95,7 @@ class ContentController extends Controller
         return response()->download($path, $topic->file_name ?? 'file');
     }
 
-    // ── Package: export, import, copy (Brightspace-style) ────────────────
+    // -- Package: export, import, copy (Brightspace-style) ----------------
 
     /** Download every lesson, with its pages and files, as one zip. */
     public function export(Course $course, CoursePackage $package): Response
@@ -173,7 +173,7 @@ class ContentController extends Controller
             ->with('success', __('The course was copied for :intake. It is a draft: review it, then publish it.', ['intake' => $copy->intake]));
     }
 
-    // ── Lessons (folders) ────────────────────────────────────────────────
+    // -- Lessons (folders) ------------------------------------------------
 
     public function storeLesson(Request $request, Course $course): RedirectResponse
     {
@@ -217,7 +217,7 @@ class ContentController extends Controller
         return redirect()->route('lms.course.content', $course)->with('success', __('Lesson deleted.'));
     }
 
-    // ── Topics ───────────────────────────────────────────────────────────
+    // -- Topics -----------------------------------------------------------
 
     public function createTopic(Request $request, Course $course, Lesson $lesson): View
     {
@@ -291,7 +291,7 @@ class ContentController extends Controller
         return redirect()->route('lms.lesson', [$course, $lesson])->with('success', __('Topic deleted.'));
     }
 
-    // ── helpers ──────────────────────────────────────────────────────────
+    // -- helpers ----------------------------------------------------------
 
     /**
      * What every content page needs: the tree and what is open in it.

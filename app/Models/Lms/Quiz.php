@@ -11,6 +11,7 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
 /**
  * @property int|null $time_limit_minutes
  * @property int|null $max_attempts
+ * @property CarbonInterface|null $available_at
  * @property CarbonInterface|null $due_at
  */
 class Quiz extends Model
@@ -20,11 +21,11 @@ class Quiz extends Model
 
     protected $table = 'lms_quizzes';
 
-    protected $fillable = ['course_id', 'grade_item_id', 'title', 'description', 'time_limit_minutes', 'max_attempts', 'due_at', 'status'];
+    protected $fillable = ['course_id', 'grade_item_id', 'title', 'description', 'available_at', 'time_limit_minutes', 'max_attempts', 'due_at', 'status'];
 
     protected function casts(): array
     {
-        return ['due_at' => 'datetime', 'time_limit_minutes' => 'integer', 'max_attempts' => 'integer'];
+        return ['available_at' => 'datetime', 'due_at' => 'datetime', 'time_limit_minutes' => 'integer', 'max_attempts' => 'integer'];
     }
 
     protected static function booted(): void
@@ -46,6 +47,11 @@ class Quiz extends Model
     public function isPublished(): bool
     {
         return $this->status === 'published';
+    }
+
+    public function isAvailable(): bool
+    {
+        return $this->available_at === null || $this->available_at->isPast();
     }
 
     public function totalPoints(): float

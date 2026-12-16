@@ -15,7 +15,7 @@ class Assignment extends Model
 {
     protected $table = 'lms_assignments';
 
-    protected $fillable = ['course_id', 'grade_item_id', 'rubric_id', 'title', 'instructions', 'due_at', 'max_score', 'status'];
+    protected $fillable = ['course_id', 'grade_item_id', 'rubric_id', 'title', 'instructions', 'attachment_path', 'attachment_name', 'due_at', 'max_score', 'status'];
 
     protected function casts(): array
     {

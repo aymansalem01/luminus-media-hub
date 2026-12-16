@@ -30,8 +30,8 @@
             <x-academy.field name="title" :label="__('Title')" :value="$topic?->translated('title')" dir="auto" required maxlength="255" />
 
             @if ($kind === 'upload')
-                <x-academy.field name="file" type="file" :label="__('File')" accept=".pdf,.doc,.docx,.ppt,.pptx,.xls,.xlsx,.txt,.zip,.jpg,.jpeg,.png,.webp,.gif,.mp3,.wav,.m4a,.mp4,.mov,.webm"
-                    :hint="$topic?->file_name ? __('Current file: :name. Choose a new one to replace it.', ['name' => $topic->file_name]) : __('PDF, video, image, audio or document. Up to 200 MB.')" />
+                <x-academy.field name="file" type="file" :label="__('File')" accept=".pdf,.doc,.docx,.ppt,.pptx,.xls,.xlsx,.txt,.zip,.jpg,.jpeg,.png,.webp,.gif,.mp3,.wav,.m4a,.mp4,.mov,.webm,.ai"
+                    :hint="$topic?->file_name ? __('Current file: :name. Choose a new one to replace it.', ['name' => $topic->file_name]) : __('PDF, video, image, audio, document, or .ai. Up to 200 MB.')" />
             @elseif ($kind === 'link')
                 <x-academy.field name="url" type="url" :label="__('Link')" :value="$topic?->video_url" dir="ltr" required maxlength="500" placeholder="https://" />
             @elseif ($kind === 'drawing')
